@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+
+# Build & typecheck caches
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Expo / React Native
+.expo/
+apps/mobile/web-build/
+apps/mobile/expo-env.d.ts
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+
+# Logs & OS
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+.DS_Store
+Thumbs.db
+

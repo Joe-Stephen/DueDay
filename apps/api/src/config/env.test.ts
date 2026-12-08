@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import { parseEnv } from "@/config/env.js";
+
+const validDbUrl = "postgresql://postgres:postgres@localhost:5432/due_day?schema=public";
+const validSecretA = "dev-access-secret-minimum-32-characters-long";
+const validSecretB = "dev-refresh-secret-minimum-32-characters-long";
+
+describe("parseEnv", () => {
+  it("uses sensible defaults when optional env vars are omitted", () => {
+    const env = parseEnv({
+      DATABASE_URL: validDbUrl,
+      JWT_ACCESS_SECRET: validSecretA,
+      JWT_REFRESH_SECRET: validSecretB,
+    });
+
+    expect(env).toEqual({
+      NODE_ENV: "development",
+      PORT: 3000,
+      LOG_LEVEL: "info",
+      APP_VERSION: "0.1.0",
+      DATABASE_URL: validDbUrl,
+      JWT_ACCESS_SECRET: validSecretA,
+      JWT_REFRESH_SECRET: validSecretB,
+      GOOGLE_CLIENT_ID: undefined,
+      EXPO_ACCESS_TOKEN: undefined,
+      CORS_ORIGIN: undefined,
+      SENTRY_DSN: undefined,
+      ENABLE_CRON_JOBS: true,
+    });
+  });
+
+  it("parses valid environment overrides", () => {
+    const env = parseEnv({
+      NODE_ENV: "production",
+      PORT: "8080",
+      LOG_LEVEL: "warn",
+      APP_VERSION: "1.2.0",
+      DATABASE_URL: validDbUrl,
+      JWT_ACCESS_SECRET: validSecretA,
+      JWT_REFRESH_SECRET: validSecretB,
+      GOOGLE_CLIENT_ID: "google-client-id-123",
+      EXPO_ACCESS_TOKEN: "expo-token",
+      CORS_ORIGIN: "https://app.example.com",
+      SENTRY_DSN: "https://key@sentry.io/1",
+      ENABLE_CRON_JOBS: "false",
+    });
+
+    expect(env).toEqual({
+      NODE_ENV: "production",
+      PORT: 8080,
+      LOG_LEVEL: "warn",
+      APP_VERSION: "1.2.0",
+      DATABASE_URL: validDbUrl,
+      JWT_ACCESS_SECRET: validSecretA,
+      JWT_REFRESH_SECRET: validSecretB,
+      GOOGLE_CLIENT_ID: "google-client-id-123",
+      EXPO_ACCESS_TOKEN: "expo-token",
+      CORS_ORIGIN: "https://app.example.com",
+      SENTRY_DSN: "https://key@sentry.io/1",
+      ENABLE_CRON_JOBS: false,
+    });
+  });
+
+  it("throws on missing DATABASE_URL, short JWT secrets, invalid PORT, or invalid NODE_ENV", () => {
+    expect(() => parseEnv({})).toThrow("Invalid environment configuration");
+    expect(() =>
+      parseEnv({
+        DATABASE_URL: validDbUrl,
+        JWT_ACCESS_SECRET: "too-short",
+        JWT_REFRESH_SECRET: validSecretB,
+      }),
+    ).toThrow("Invalid environment configuration");
+    expect(() =>
+      parseEnv({
+        DATABASE_URL: validDbUrl,
+        JWT_ACCESS_SECRET: validSecretA,
+        JWT_REFRESH_SECRET: validSecretB,
+        PORT: "70000",
+      }),
+    ).toThrow("Invalid environment configuration");
+    expect(() =>
+      parseEnv({
+        DATABASE_URL: validDbUrl,
+        JWT_ACCESS_SECRET: validSecretA,
+        JWT_REFRESH_SECRET: validSecretB,
+        NODE_ENV: "staging-invalid",
+      }),
+    ).toThrow("Invalid environment configuration");
+  });
+});

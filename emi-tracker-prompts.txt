@@ -1,0 +1,212 @@
+EMI TRACKER - STEP-BY-STEP PROMPTS FOR THE CODING AGENT
+=========================================================
+
+HOW TO USE
+- Feed the prompts one at a time, in order.
+- Review and commit after each one. Do not move on until tests pass.
+- Prompt 0 goes into the agent's rules / instructions file, not into a chat.
+- Ask the agent to write the tests first for Prompts 4, 5 and 10.
+- After Prompt 4, check a few EMI values against a bank's EMI calculator.
+
+STACK
+- Mobile: React Native (Expo, TypeScript), Expo Router, TanStack Query
+- Backend: Node.js + TypeScript, Fastify, Zod, Prisma
+- Database: PostgreSQL (Neon, Supabase, Railway or Cloud SQL)
+- Monorepo: pnpm workspaces (apps/mobile, apps/api, packages/shared)
+- Notifications: FCM push, sent by a scheduled job on the server
+- Auth: email OTP or Google Sign-In, short-lived JWT + refresh tokens
+
+NOT IN V1 (do later)
+- CIBIL score checking
+- Auto-detecting EMIs/spends from SMS or bank data
+
+
+=========================================================
+PROMPT 0: PROJECT RULES (put in the agent rules file)
+=========================================================
+
+We are building "EMI Tracker", a public Android app (Play Store) to track loans/EMIs,
+income and expenses for multiple users in India.
+Stack: React Native (Expo, TypeScript), Node.js + TypeScript (Fastify), PostgreSQL, Prisma,
+Zod, pnpm monorepo (apps/mobile, apps/api, packages/shared).
+Rules:
+- Store all money as integer paise. Never use floats for money.
+- Every DB query must be scoped by the authenticated user's id. Never trust a client-sent user id.
+- Validate all inputs with Zod schemas from packages/shared.
+- Write unit tests for all business logic. Keep functions small and typed. No `any`.
+- Do not add features I haven't asked for. Ask if requirements are unclear.
+
+
+=========================================================
+PROMPT 1: SCAFFOLD
+=========================================================
+
+Create a pnpm monorepo with apps/api (Fastify + TypeScript), apps/mobile (Expo + TypeScript,
+Expo Router) and packages/shared (Zod schemas and types). Set up ESLint, Prettier, tsconfig
+path aliases, a .env.example, and Vitest for api and shared. Add a /health endpoint to the API.
+Don't build any features yet. Show me the folder structure and how to run everything.
+
+
+=========================================================
+PROMPT 2: DATABASE SCHEMA
+=========================================================
+
+In apps/api, set up Prisma with PostgreSQL. Design the schema for:
+- User (id, email, name, timezone default Asia/Kolkata, createdAt, deletedAt)
+- Loan (id, userId, provider, loanType enum [HOME, PERSONAL, VEHICLE, EDUCATION, CREDIT_CARD, BNPL, OTHER],
+  principalPaise, interestRateBps, tenureMonths, emiPaise, startDate, dueDay 1-31, autopayEnabled,
+  status enum [ACTIVE, CLOSED], notes)
+- EmiSchedule (id, loanId, installmentNo, dueDate, amountPaise, status enum [PENDING, PAID, OVERDUE], paidAt)
+- Payment (id, loanId, scheduleId nullable, amountPaise, paidOn, notes)
+- IncomeEntry (id, userId, month as date (first of month), amountPaise, source, notes)
+- Expense (id, userId, amountPaise, category, spentOn, notes)
+- Category (id, userId nullable for defaults, name)
+- DeviceToken (id, userId, token, platform)
+Add indexes for (userId), (loanId, dueDate) and (userId, spentOn). Use ON DELETE CASCADE sensibly.
+Generate the migration and a seed script with 2 demo users.
+
+
+=========================================================
+PROMPT 3: AUTH
+=========================================================
+
+Implement authentication in apps/api: email OTP login (generate a 6-digit OTP, store it hashed
+with a 10-minute expiry, rate limit requests), plus Google Sign-In token verification.
+Issue a 15-minute access JWT and a rotating refresh token (stored hashed in DB).
+Add endpoints: request-otp, verify-otp, google, refresh, logout, GET /me.
+Add a Fastify auth plugin that sets request.userId. Write tests for the OTP and refresh flows.
+Email sending should be behind an interface (console logger in dev for now).
+
+
+=========================================================
+PROMPT 4: EMI ENGINE (MOST IMPORTANT - REVIEW CAREFULLY)
+=========================================================
+
+In packages/shared, create a pure, well-tested module for loan math using integer paise.
+1. calculateEmi(principalPaise, annualRateBps, tenureMonths) using the reducing-balance formula
+   EMI = P*r*(1+r)^n / ((1+r)^n - 1), r = annualRate/12/100. Handle 0% interest. Round to the nearest paise.
+2. generateSchedule(loan) returning installments with dueDate, emi, interestComponent,
+   principalComponent and closingBalance. The last installment must adjust so the balance ends at exactly 0.
+3. Due date logic: dueDay 31 in a month with 30 days falls on the last day of that month.
+Write tests with known values (e.g. 10,00,000 at 9% for 120 months) and edge cases:
+0% rate, tenure 1, dueDay 29/30/31 in February, leap years.
+
+
+=========================================================
+PROMPT 5: LOANS API
+=========================================================
+
+Implement the loans API in apps/api: POST/GET/PATCH/DELETE /loans (soft-close via status CLOSED).
+On create, generate the EmiSchedule rows using the shared engine inside a DB transaction.
+If amount, rate, tenure or dueDay is edited, regenerate only the future PENDING installments.
+Add POST /loans/:id/payments to record a payment, which marks the matching installment PAID,
+and PATCH to undo. Enforce that every query is scoped to the authenticated user and
+return 404, not 403, for other users' loans. Add integration tests, including a test that
+user A cannot read or modify user B's loan.
+
+
+=========================================================
+PROMPT 6: DASHBOARD API
+=========================================================
+
+Add GET /dashboard returning, for the current user:
+total monthly EMI outgo, total outstanding principal, number of active loans,
+upcoming dues in the next 7 and 30 days (with provider, amount, dueDate, autopay flag),
+overdue installments, and this month's income vs total EMIs (as a ratio).
+Add a nightly-safe function that marks PENDING installments past their dueDate as OVERDUE.
+Use efficient SQL aggregates and add tests.
+
+
+=========================================================
+PROMPT 7: MOBILE FOUNDATION
+=========================================================
+
+In apps/mobile, set up Expo Router, TanStack Query, a typed API client that uses the Zod types
+from packages/shared, and secure token storage with expo-secure-store with automatic refresh on 401.
+Build the login screens (email, OTP, Google Sign-In) and a protected tab layout:
+Dashboard, Loans, Money (income and expenses), Settings. Use a simple, clean theme with light/dark support.
+
+
+=========================================================
+PROMPT 8: LOAN SCREENS
+=========================================================
+
+Build the Loans tab: a list grouped by provider showing EMI, next due date, and an autopay badge;
+an Add/Edit Loan form (provider, type, principal, interest rate, tenure, EMI auto-calculated
+with an override option, start date, due day, autopay toggle); and a Loan Detail screen with the
+installment schedule, a progress bar, a "Mark as paid" action and an Undo. Use react-hook-form
+with the shared Zod schemas. Handle loading, empty and error states.
+
+
+=========================================================
+PROMPT 9: DASHBOARD SCREEN
+=========================================================
+
+Build the Dashboard screen from GET /dashboard: summary cards (monthly EMI total, outstanding,
+EMI-to-income ratio), an "Upcoming dues" list with a quick mark-as-paid action, an overdue banner,
+and a calendar view highlighting due dates. Add pull-to-refresh. If this month's income is
+missing, show a prompt to enter it.
+
+
+=========================================================
+PROMPT 10: REMINDERS
+=========================================================
+
+Implement push reminders. Mobile: register for push with expo-notifications, request permission
+at a sensible moment, send the device token to the API, and add a Settings screen to choose
+reminder days before due (1, 3, 7) and a time of day. API: a scheduled job (node-cron) running
+every hour that finds users whose local time matches their reminder hour, and sends pushes for
+installments due in their chosen window, skipping PAID ones and avoiding duplicate sends
+(track sent notifications in a table). Remove invalid tokens on FCM errors. Add tests for the
+selection logic and timezones.
+
+
+=========================================================
+PROMPT 11: INCOME AND EXPENSES
+=========================================================
+
+Add the Money tab and API. Income: a monthly income entry plus a prompt on the 1st of each month
+(notification and in-app banner) asking "What did you earn this month?". Expenses: quick-add
+(amount, category, date, note), default categories plus custom ones, edit and delete, a list
+filtered by month. API endpoints scoped to the user, with tests.
+
+
+=========================================================
+PROMPT 12: REPORTS
+=========================================================
+
+Add Reports: monthly cashflow (income - expenses - EMIs), spending by category, total interest vs
+principal paid per loan, loan payoff timeline with a "debt-free by" date, and an EMI-to-income
+trend over the last 12 months. Build the API aggregates and simple charts in the app
+(victory-native or react-native-gifted-charts). Add a CSV export.
+
+
+=========================================================
+PROMPT 13: PLAY STORE COMPLIANCE AND HARDENING
+=========================================================
+
+Prepare for public release: (1) in-app account deletion that deletes all user data, plus a
+public web page URL for deletion requests, which Google Play requires; (2) a data export endpoint;
+(3) rate limiting, Helmet-style security headers, CORS config, and input size limits on the API;
+(4) structured logging that never logs OTPs, tokens or amounts tied to emails; (5) a Privacy Policy
+and Terms screen; (6) Sentry for crash reporting. List what I must fill in on the Play Console
+Data Safety form based on what the app collects.
+
+
+=========================================================
+PROMPT 14: RELEASE
+=========================================================
+
+Set up EAS Build for Android (AAB), environment configs for dev/staging/prod, API deployment
+(Dockerfile + Cloud Run or Railway), managed Postgres with automated backups, and CI (GitHub
+Actions) running lint, typecheck and tests on every PR. Give me a step-by-step Play Console checklist
+for internal testing -> closed testing -> production.
+
+
+=========================================================
+NOTES
+=========================================================
+- Play Console: new personal developer accounts may need a closed-testing period with a minimum
+  number of testers before production access. Check the current rules early so it doesn't block launch.
+- Review manually: auth, notification scheduling, and all money calculations. Agents tend to get the
+  happy path right and miss timezones, month-end due dates and duplicate notifications.

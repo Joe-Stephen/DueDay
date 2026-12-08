@@ -1,0 +1,19 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+allowBuilds:
+  "@prisma/client": true
+  "@prisma/engines": true
+  "@sentry/cli": true
+  esbuild: true
+  prisma: true
+
+minimumReleaseAgeExclude:
+  - google-auth-library@11.4.0
+  - "@sentry/bundler-plugins@11.24.0"
+  - "@sentry/core@11.24.0"
+  - "@sentry/node@11.24.0"
+  - "@sentry/opentelemetry@11.24.0"
+  - "@sentry/server-runtime-injection@11.24.0"
+  - "@sentry/server-utils@11.24.0"
