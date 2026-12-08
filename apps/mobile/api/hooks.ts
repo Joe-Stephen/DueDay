@@ -10,7 +10,7 @@ import type {
   UpdateIncomeBody,
   UpdateLoanBody,
   UpdateMeBody,
-} from "@emi-tracker/shared";
+} from "@due-day/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 

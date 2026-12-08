@@ -1,4 +1,4 @@
-import type { DashboardDueItem } from "@emi-tracker/shared";
+import type { DashboardDueItem } from "@due-day/shared";
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Card } from "@/components/Card";

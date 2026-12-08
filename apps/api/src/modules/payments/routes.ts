@@ -1,4 +1,4 @@
-import { uuidParamSchema } from "@emi-tracker/shared";
+import { uuidParamSchema } from "@due-day/shared";
 import type { FastifyInstance, preHandlerAsyncHookHandler } from "fastify";
 import type { LoansService } from "@/modules/loans/service.js";
 

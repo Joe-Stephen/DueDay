@@ -1,4 +1,4 @@
-# Play Store Compliance & Release Checklist (EMI Tracker)
+# Play Store Compliance & Release Checklist (Due Day)
 
 ## 1. Environments (`dev` / `staging` / `prod`)
 
@@ -16,6 +16,7 @@ Required API environment variables in `staging` and `prod`:
 - `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` (distinct 32+ char random secrets)
 - `CORS_ORIGIN` (comma-separated allowed web origins; empty if native-only)
 - `GOOGLE_CLIENT_ID` (OAuth 2.0 Web/Android client ID)
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` (SMTP credentials for OTP emails)
 - `EXPO_ACCESS_TOKEN` (Expo Push API token)
 - `SENTRY_DSN` (Sentry API DSN)
 - `ENABLE_CRON_JOBS=true`

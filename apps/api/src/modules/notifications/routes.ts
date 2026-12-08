@@ -1,4 +1,4 @@
-import { registerDeviceBodySchema } from "@emi-tracker/shared";
+import { registerDeviceBodySchema } from "@due-day/shared";
 import type { FastifyInstance, preHandlerAsyncHookHandler } from "fastify";
 import { z } from "zod";
 import type { DevicesService } from "@/modules/notifications/service.js";

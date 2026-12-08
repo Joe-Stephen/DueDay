@@ -9,6 +9,11 @@ allowBuilds:
   esbuild: true
   prisma: true
 
+packageExtensions:
+  react-native-gifted-charts:
+    dependencies:
+      tslib: "^2.8.1"
+
 minimumReleaseAgeExclude:
   - google-auth-library@11.4.0
   - "@sentry/bundler-plugins@11.24.0"

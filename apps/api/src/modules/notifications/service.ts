@@ -1,4 +1,4 @@
-import type { DeviceTokenResponse, RegisterDeviceBody } from "@emi-tracker/shared";
+import type { DeviceTokenResponse, RegisterDeviceBody } from "@due-day/shared";
 import type { DeviceToken, PrismaClient } from "@prisma/client";
 import type { Clock } from "@/lib/clock.js";
 import { notFound } from "@/lib/errors.js";

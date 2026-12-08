@@ -1,4 +1,4 @@
-import { parseCalendarDate } from "@emi-tracker/shared";
+import { parseCalendarDate } from "@due-day/shared";
 import { addDays, addMonths, format, getMonth, getYear } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 

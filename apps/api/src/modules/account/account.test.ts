@@ -1,4 +1,4 @@
-import { accountExportResponseSchema } from "@emi-tracker/shared";
+import { accountExportResponseSchema } from "@due-day/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "@/app.js";
 import type { Clock } from "@/lib/clock.js";
@@ -114,6 +114,7 @@ describe("account export, deletion & API hardening integration", () => {
       headers: { authorization: `Bearer ${token}` },
     });
     expect(exportRes.statusCode).toBe(200);
+    expect(exportRes.headers["content-disposition"]).toContain("due-day-export.json");
     const exported = accountExportResponseSchema.parse(exportRes.json());
     expect(exported.profile.email).toBe(email);
     expect(exported.loans).toHaveLength(1);
@@ -151,10 +152,12 @@ describe("account export, deletion & API hardening integration", () => {
     expect(deletionPage.statusCode).toBe(200);
     expect(deletionPage.headers["content-type"]).toContain("text/html");
     expect(deletionPage.headers["x-content-type-options"]).toBe("nosniff");
+    expect(deletionPage.body).toContain("Due Day");
     expect(deletionPage.body).toContain("Delete Your Account");
 
     const privacyPage = await app.inject({ method: "GET", url: "/privacy-policy" });
     expect(privacyPage.statusCode).toBe(200);
+    expect(privacyPage.body).toContain("Due Day");
     expect(privacyPage.body).toContain("Privacy Policy");
 
     const oversizedRes = await app.inject({

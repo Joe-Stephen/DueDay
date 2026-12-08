@@ -1,4 +1,4 @@
-EMI TRACKER - STEP-BY-STEP PROMPTS FOR THE CODING AGENT
+Due Day - STEP-BY-STEP PROMPTS FOR THE CODING AGENT
 =========================================================
 
 HOW TO USE
@@ -25,7 +25,7 @@ NOT IN V1 (do later)
 PROMPT 0: PROJECT RULES (put in the agent rules file)
 =========================================================
 
-We are building "EMI Tracker", a public Android app (Play Store) to track loans/EMIs,
+We are building "Due Day", a public Android app (Play Store) to track loans/EMIs,
 income and expenses for multiple users in India.
 Stack: React Native (Expo, TypeScript), Node.js + TypeScript (Fastify), PostgreSQL, Prisma,
 Zod, pnpm monorepo (apps/mobile, apps/api, packages/shared).

@@ -7,7 +7,7 @@
     "sourceMap": true,
     "paths": {
       "@/*": ["./src/*"],
-      "@emi-tracker/shared": ["../../packages/shared/src/index.ts"]
+      "@due-day/shared": ["../../packages/shared/src/index.ts"]
     }
   },
   "include": ["src/**/*.ts", "prisma/**/*.ts", "vitest.config.ts"]

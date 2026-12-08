@@ -106,7 +106,7 @@ export default function SettingsTabScreen() {
     try {
       const payload = await apiClient.exportAccountData();
       const message = await exportAndShareTextFile({
-        filename: "emi-tracker-export.json",
+        filename: "due-day-export.json",
         content: JSON.stringify(payload, null, 2),
         mimeType: "application/json",
       });

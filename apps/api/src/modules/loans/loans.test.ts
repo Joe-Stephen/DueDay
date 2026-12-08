@@ -4,7 +4,7 @@ import {
   loanSummarySchema,
   recordPaymentResponseSchema,
   undoPaymentResponseSchema,
-} from "@emi-tracker/shared";
+} from "@due-day/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { buildApp } from "@/app.js";

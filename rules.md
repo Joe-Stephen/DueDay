@@ -1,10 +1,12 @@
-# RULES.md: EMI Tracker
+# RULES.md: Due Day
 
 Read this file and `architecture.md` before making any change. These rules apply to every task.
 
 ## 1. Project summary
 
-EMI Tracker is a public Android app (Play Store) for users in India to track all their loans and EMIs in one place, plus income and expenses. It supports many users, so correctness, privacy and security matter.
+Due Day is a public Android app (Play Store) for users in India to track all their loans and EMIs in one place, plus income and expenses. It supports many users, so correctness, privacy and security matter.
+
+**Branding:** Always use **Due Day** (`due-day` / `@due-day/*` for packages) as the application name in all UI copy, emails, legal pages, configuration, docs, and future features (while keeping financial domain terms like EMI and EMI schedule accurate).
 
 **Stack:** React Native (Expo, TypeScript), Node.js + TypeScript (Fastify), PostgreSQL, Prisma, Zod, pnpm monorepo.
 

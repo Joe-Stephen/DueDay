@@ -1,9 +1,4 @@
-import {
-  calculateEmi,
-  createLoanBodySchema,
-  loanTypeSchema,
-  type LoanType,
-} from "@emi-tracker/shared";
+import { calculateEmi, createLoanBodySchema, loanTypeSchema, type LoanType } from "@due-day/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo } from "react";

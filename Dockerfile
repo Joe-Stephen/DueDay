@@ -11,14 +11,14 @@ FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
-RUN pnpm install --frozen-lockfile --filter @emi-tracker/shared --filter @emi-tracker/api
+RUN pnpm install --frozen-lockfile --filter @due-day/shared --filter @due-day/api
 
 FROM deps AS build
 COPY tsconfig.base.json ./
 COPY packages/shared packages/shared
 COPY apps/api apps/api
-RUN pnpm --filter @emi-tracker/api exec prisma generate
-RUN pnpm --filter @emi-tracker/shared build && pnpm --filter @emi-tracker/api build
+RUN pnpm --filter @due-day/api exec prisma generate
+RUN pnpm --filter @due-day/shared build && pnpm --filter @due-day/api build
 
 FROM base AS runner
 ENV NODE_ENV=production
@@ -41,5 +41,5 @@ USER node
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "pnpm --filter @emi-tracker/api db:deploy && node apps/api/dist/server.js"]
+CMD ["sh", "-c", "pnpm --filter @due-day/api db:deploy && node apps/api/dist/server.js"]
 

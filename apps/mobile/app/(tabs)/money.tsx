@@ -1,4 +1,4 @@
-import type { ExpenseItem, IncomeEntryItem } from "@emi-tracker/shared";
+import type { ExpenseItem, IncomeEntryItem } from "@due-day/shared";
 import { useRouter } from "expo-router";
 import React, { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";

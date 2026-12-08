@@ -7,7 +7,7 @@ export default function IndexScreen() {
   const { status } = useAuth();
 
   if (status === "loading") {
-    return <LoadingState message="Starting EMI Tracker..." />;
+    return <LoadingState message="Starting Due Day..." />;
   }
 
   if (status === "authenticated") {

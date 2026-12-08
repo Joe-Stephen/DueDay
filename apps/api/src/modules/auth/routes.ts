@@ -5,7 +5,7 @@ import {
   requestOtpBodySchema,
   updateMeBodySchema,
   verifyOtpBodySchema,
-} from "@emi-tracker/shared";
+} from "@due-day/shared";
 import type { FastifyInstance, preHandlerAsyncHookHandler } from "fastify";
 import type { AuthService } from "@/modules/auth/service.js";
 

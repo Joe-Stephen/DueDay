@@ -2,6 +2,7 @@ import { buildApp } from "@/app.js";
 import { loadEnvFiles, parseEnv } from "@/config/env.js";
 import { startCronJobs } from "@/jobs/index.js";
 import { systemClock } from "@/lib/clock.js";
+import { createMailer } from "@/lib/mailer.js";
 import { createPrismaClient } from "@/lib/prisma.js";
 import { initSentry } from "@/lib/sentry.js";
 import { ExpoPushSender } from "@/modules/notifications/push.js";
@@ -18,6 +19,8 @@ async function start(): Promise<void> {
         .filter((origin) => origin.length > 0)
     : [];
 
+  const mailer = createMailer(env);
+
   const app = buildApp({
     version: env.APP_VERSION,
     logLevel: env.LOG_LEVEL,
@@ -28,8 +31,11 @@ async function start(): Promise<void> {
       jwtAccessSecret: env.JWT_ACCESS_SECRET,
       jwtRefreshSecret: env.JWT_REFRESH_SECRET,
       googleClientId: env.GOOGLE_CLIENT_ID,
+      mailer,
     },
   });
+
+  app.log.info({ mailer: env.SMTP_HOST ? "smtp" : "console" }, "Configured OTP mailer");
 
   const cronJobs = env.ENABLE_CRON_JOBS
     ? startCronJobs({

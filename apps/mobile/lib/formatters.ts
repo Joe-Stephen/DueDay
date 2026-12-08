@@ -1,4 +1,4 @@
-import { formatInr } from "@emi-tracker/shared";
+import { formatInr } from "@due-day/shared";
 
 export function formatAmountInr(paise: number, showDecimals = false): string {
   return formatInr(paise, { showDecimals });

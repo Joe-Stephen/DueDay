@@ -1,4 +1,4 @@
-import { requestOtpBodySchema, verifyOtpBodySchema } from "@emi-tracker/shared";
+import { requestOtpBodySchema, verifyOtpBodySchema } from "@due-day/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
@@ -119,7 +119,7 @@ export default function LoginScreen() {
   return (
     <ScreenContainer>
       <View style={styles.header}>
-        <Text style={[styles.brand, { color: colors.primary }]}>EMI Tracker</Text>
+        <Text style={[styles.brand, { color: colors.primary }]}>Due Day</Text>
         <Text style={[styles.tagline, { color: colors.textMuted }]}>
           Track every loan, EMI due date, income, and monthly expense in one place.
         </Text>

@@ -1,4 +1,4 @@
-import { formatInr } from "@emi-tracker/shared";
+import { formatInr } from "@due-day/shared";
 import type { PrismaClient } from "@prisma/client";
 import type { Clock } from "@/lib/clock.js";
 import {

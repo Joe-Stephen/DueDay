@@ -1,4 +1,4 @@
-import type { AccountExportResponse } from "@emi-tracker/shared";
+import type { AccountExportResponse } from "@due-day/shared";
 import type { PrismaClient } from "@prisma/client";
 import type { Clock } from "@/lib/clock.js";
 import { formatUtcDate } from "@/lib/dates.js";

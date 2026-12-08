@@ -3,23 +3,80 @@ import path from "node:path";
 import dotenv from "dotenv";
 import { z } from "zod";
 
-const envSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-  LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
-  APP_VERSION: z.string().min(1).default("0.1.0"),
-  DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
-  JWT_ACCESS_SECRET: z.string().min(32, "JWT_ACCESS_SECRET must be at least 32 characters"),
-  JWT_REFRESH_SECRET: z.string().min(32, "JWT_REFRESH_SECRET must be at least 32 characters"),
-  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
-  EXPO_ACCESS_TOKEN: z.string().min(1).optional(),
-  CORS_ORIGIN: z.string().optional(),
-  SENTRY_DSN: z.string().min(1).optional(),
-  ENABLE_CRON_JOBS: z
+const optionalNonEmptyString = z.preprocess((value) => {
+  if (typeof value === "string" && value.trim() === "") {
+    return undefined;
+  }
+  return value;
+}, z.string().trim().min(1).optional());
+
+const optionalBooleanFromEnv = z.preprocess(
+  (value) => {
+    if (typeof value === "string" && value.trim() === "") {
+      return undefined;
+    }
+    return value;
+  },
+  z
     .enum(["true", "false"])
-    .default("true")
-    .transform((v) => v === "true"),
-});
+    .transform((v) => v === "true")
+    .optional(),
+);
+
+const envSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+      .default("info"),
+    APP_VERSION: z.string().min(1).default("0.1.0"),
+    DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
+    JWT_ACCESS_SECRET: z.string().min(32, "JWT_ACCESS_SECRET must be at least 32 characters"),
+    JWT_REFRESH_SECRET: z.string().min(32, "JWT_REFRESH_SECRET must be at least 32 characters"),
+    GOOGLE_CLIENT_ID: optionalNonEmptyString,
+    EXPO_ACCESS_TOKEN: optionalNonEmptyString,
+    CORS_ORIGIN: optionalNonEmptyString,
+    SENTRY_DSN: optionalNonEmptyString,
+    SMTP_HOST: optionalNonEmptyString,
+    SMTP_PORT: z.preprocess(
+      (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+      z.coerce.number().int().min(1).max(65535).default(587),
+    ),
+    SMTP_USER: optionalNonEmptyString,
+    SMTP_PASS: optionalNonEmptyString,
+    SMTP_FROM: optionalNonEmptyString,
+    SMTP_SECURE: optionalBooleanFromEnv,
+    ENABLE_CRON_JOBS: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
+  })
+  .superRefine((data, ctx) => {
+    if ((data.SMTP_USER && !data.SMTP_PASS) || (!data.SMTP_USER && data.SMTP_PASS)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SMTP_USER"],
+        message: "Both SMTP_USER and SMTP_PASS must be provided together",
+      });
+    }
+
+    if (data.SMTP_HOST && !data.SMTP_FROM && !data.SMTP_USER) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SMTP_FROM"],
+        message: "SMTP_FROM (or SMTP_USER) is required when SMTP_HOST is configured",
+      });
+    }
+
+    if (data.NODE_ENV === "production" && !data.SMTP_HOST) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["SMTP_HOST"],
+        message: "SMTP_HOST is required in production",
+      });
+    }
+  });
 
 export type AppEnv = z.infer<typeof envSchema>;
 

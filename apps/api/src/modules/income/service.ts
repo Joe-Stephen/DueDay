@@ -1,4 +1,4 @@
-import type { CreateIncomeBody, IncomeEntryItem, UpdateIncomeBody } from "@emi-tracker/shared";
+import type { CreateIncomeBody, IncomeEntryItem, UpdateIncomeBody } from "@due-day/shared";
 import { Prisma, type IncomeEntry, type PrismaClient } from "@prisma/client";
 import { formatUtcDate, toUtcDate } from "@/lib/dates.js";
 import { conflict, notFound } from "@/lib/errors.js";

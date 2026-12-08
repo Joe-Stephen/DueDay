@@ -1,4 +1,4 @@
-import type { LoanStatus, LoanSummary } from "@emi-tracker/shared";
+import type { LoanStatus, LoanSummary } from "@due-day/shared";
 import { useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";

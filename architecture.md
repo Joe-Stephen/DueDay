@@ -1,4 +1,4 @@
-# ARCHITECTURE.md: EMI Tracker
+# ARCHITECTURE.md: Due Day
 
 Keep this file up to date whenever structure, schema, or flows change. See `rules.md` for the coding rules.
 
@@ -229,7 +229,7 @@ Data flow: screen → TanStack Query hook → typed API client (adds the access 
 
 ## 10. Environment variables (API)
 
-`DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `GOOGLE_CLIENT_ID`, `CORS_ORIGIN`, `EXPO_ACCESS_TOKEN`, `ENABLE_CRON_JOBS`, `SENTRY_DSN`, `NODE_ENV`, `PORT`, `LOG_LEVEL`, `APP_VERSION`. Keep `.env.example` current.
+`DATABASE_URL`, `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `GOOGLE_CLIENT_ID`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_SECURE`, `CORS_ORIGIN`, `EXPO_ACCESS_TOKEN`, `ENABLE_CRON_JOBS`, `SENTRY_DSN`, `NODE_ENV`, `PORT`, `LOG_LEVEL`, `APP_VERSION`. Keep `.env.example` current.
 
 ## 11. Future work (not in v1)
 

@@ -52,7 +52,7 @@ import {
   type UpdateMeBody,
   type UserProfile,
   type VerifyOtpBody,
-} from "@emi-tracker/shared";
+} from "@due-day/shared";
 import { z } from "zod";
 import { mobileEnv } from "@/lib/env";
 import { clearAuthTokens, getAuthTokens, saveAuthTokens, type StoredTokens } from "@/lib/storage";

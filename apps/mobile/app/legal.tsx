@@ -15,9 +15,9 @@ export default function LegalScreen() {
       <Card>
         <Text style={[styles.title, { color: colors.text }]}>Privacy Policy</Text>
         <Text style={[styles.body, { color: colors.textMuted }]}>
-          EMI Tracker collects only the minimum information required to manage your loans, EMIs,
-          monthly income, and expenses: your email address for login, user-entered loan and budget
-          entries, timezone and reminder settings, and optional Android push notification tokens.
+          Due Day collects only the minimum information required to manage your loans, EMIs, monthly
+          income, and expenses: your email address for login, user-entered loan and budget entries,
+          timezone and reminder settings, and optional Android push notification tokens.
         </Text>
         <Text style={[styles.body, { color: colors.textMuted }]}>
           We never read your SMS inbox, never connect to your bank accounts or Account Aggregator,

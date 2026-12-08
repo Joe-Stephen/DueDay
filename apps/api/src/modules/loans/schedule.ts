@@ -6,7 +6,7 @@ import {
   type LoanDetail,
   type LoanSummary,
   type PaymentItem,
-} from "@emi-tracker/shared";
+} from "@due-day/shared";
 import type { EmiSchedule, Loan, Payment } from "@prisma/client";
 import { addCalendarMonthsFirstDay, formatUtcDate } from "@/lib/dates.js";
 import { badRequest } from "@/lib/errors.js";

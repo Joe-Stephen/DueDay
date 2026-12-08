@@ -1,4 +1,4 @@
-import { calculateEmi, generateSchedule } from "@emi-tracker/shared";
+import { calculateEmi, generateSchedule } from "@due-day/shared";
 import { PrismaClient } from "@prisma/client";
 import { loadEnvFiles } from "../src/config/env.js";
 

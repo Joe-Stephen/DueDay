@@ -1,9 +1,9 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-const ACCESS_TOKEN_KEY = "emitracker_access_token";
-const REFRESH_TOKEN_KEY = "emitracker_refresh_token";
-const PUSH_TOKEN_KEY = "emitracker_push_token";
+const ACCESS_TOKEN_KEY = "dueday_access_token";
+const REFRESH_TOKEN_KEY = "dueday_refresh_token";
+const PUSH_TOKEN_KEY = "dueday_push_token";
 
 // Web fallback only (never AsyncStorage); native Android/iOS always uses SecureStore.
 const memoryFallback = new Map<string, string>();

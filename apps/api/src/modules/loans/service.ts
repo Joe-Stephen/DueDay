@@ -10,7 +10,7 @@ import {
   type RecordPaymentResponse,
   type UndoPaymentResponse,
   type UpdateLoanBody,
-} from "@emi-tracker/shared";
+} from "@due-day/shared";
 import type { PrismaClient } from "@prisma/client";
 import type { Clock } from "@/lib/clock.js";
 import { formatUtcDate, getTodayInTimezone, toUtcDate } from "@/lib/dates.js";

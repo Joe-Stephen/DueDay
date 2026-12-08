@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "EMI Tracker",
-    "slug": "emi-tracker",
+    "name": "Due Day",
+    "slug": "due-day",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "emi-tracker",
+    "scheme": "due-day",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "com.emitracker.app",
+      "package": "com.dueday.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

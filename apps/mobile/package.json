@@ -1,5 +1,5 @@
 {
-  "name": "@emi-tracker/mobile",
+  "name": "@due-day/mobile",
   "version": "0.1.0",
   "main": "expo-router/entry",
   "private": true,
@@ -11,7 +11,7 @@
     "lint": "eslint ."
   },
   "dependencies": {
-    "@emi-tracker/shared": "workspace:*",
+    "@due-day/shared": "workspace:*",
     "@expo/ui": "~58.1.0",
     "@expo/vector-icons": "^15.1.1",
     "@hookform/resolvers": "^7.0.12",

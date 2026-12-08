@@ -94,7 +94,7 @@ export default function ReportsScreen() {
     try {
       const csv = await apiClient.exportReportsCsv();
       const message = await exportAndShareTextFile({
-        filename: "emi-tracker-report.csv",
+        filename: "due-day-report.csv",
         content: csv,
         mimeType: "text/csv",
       });

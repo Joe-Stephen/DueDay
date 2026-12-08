@@ -1,5 +1,5 @@
 {
-  "name": "@emi-tracker/api",
+  "name": "@due-day/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -19,7 +19,7 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@emi-tracker/shared": "workspace:*",
+    "@due-day/shared": "workspace:*",
     "@fastify/cors": "^11.4.3",
     "@fastify/helmet": "^13.2.1",
     "@fastify/rate-limit": "^11.3.0",
@@ -32,9 +32,11 @@
     "google-auth-library": "^11.4.0",
     "jose": "^6.3.0",
     "node-cron": "^4.6.0",
+    "nodemailer": "^10.6.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/nodemailer": "^8.0.2",
     "prisma": "^6.19.3",
     "tsc-alias": "^1.9.12",
     "tsx": "^4.23.15",

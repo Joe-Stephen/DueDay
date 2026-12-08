@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from "vitest";
+import { parseEnv } from "@/config/env.js";
+import { ConsoleMailer, createMailer, SmtpMailer } from "@/lib/mailer.js";
+
+const validDbUrl = "postgresql://postgres:postgres@localhost:5432/due_day?schema=public";
+const validSecretA = "dev-access-secret-minimum-32-characters-long";
+const validSecretB = "dev-refresh-secret-minimum-32-characters-long";
+
+describe("mailer", () => {
+  it("sends OTP email via injected SMTP transporter", async () => {
+    const sendMail = vi.fn().mockResolvedValue({ messageId: "msg-1" });
+    const mailer = new SmtpMailer(
+      {
+        host: "smtp.example.com",
+        port: 587,
+        user: "user@example.com",
+        pass: "secret",
+        from: "Due Day <noreply@example.com>",
+      },
+      { sendMail },
+    );
+
+    await mailer.sendOtp({
+      to: "user@example.com",
+      code: "482910",
+      expiresInMinutes: 10,
+    });
+
+    expect(sendMail).toHaveBeenCalledTimes(1);
+    const callArg = sendMail.mock.calls[0]?.[0] as {
+      from?: string;
+      to?: string;
+      subject?: string;
+      text?: string;
+      html?: string;
+    };
+    expect(callArg.from).toBe("Due Day <noreply@example.com>");
+    expect(callArg.to).toBe("user@example.com");
+    expect(callArg.subject).toContain("Due Day");
+    expect(callArg.subject).toContain("verification code");
+    expect(callArg.text).toContain("Due Day");
+    expect(callArg.text).toContain("482910");
+    expect(callArg.html).toContain("Due Day");
+    expect(callArg.html).toContain("482910");
+  });
+
+  it("selects SmtpMailer when SMTP_HOST is configured and ConsoleMailer otherwise", () => {
+    const devEnv = parseEnv({
+      DATABASE_URL: validDbUrl,
+      JWT_ACCESS_SECRET: validSecretA,
+      JWT_REFRESH_SECRET: validSecretB,
+    });
+    expect(createMailer(devEnv)).toBeInstanceOf(ConsoleMailer);
+
+    const smtpEnv = parseEnv({
+      DATABASE_URL: validDbUrl,
+      JWT_ACCESS_SECRET: validSecretA,
+      JWT_REFRESH_SECRET: validSecretB,
+      SMTP_HOST: "smtp.gmail.com",
+      SMTP_PORT: "587",
+      SMTP_USER: "sender@gmail.com",
+      SMTP_PASS: "app-password",
+    });
+    expect(createMailer(smtpEnv)).toBeInstanceOf(SmtpMailer);
+  });
+});

@@ -1,4 +1,4 @@
-import type { AuthTokensResponse, UserProfile } from "@emi-tracker/shared";
+import type { AuthTokensResponse, UserProfile } from "@due-day/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { apiClient } from "@/api/client";

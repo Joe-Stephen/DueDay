@@ -6,7 +6,7 @@ import type {
   ExpenseListResponse,
   ListExpensesQuery,
   UpdateExpenseBody,
-} from "@emi-tracker/shared";
+} from "@due-day/shared";
 import type { Category, Expense, Prisma, PrismaClient } from "@prisma/client";
 import { addCalendarMonthsFirstDay, formatUtcDate, toUtcDate } from "@/lib/dates.js";
 import { conflict, notFound } from "@/lib/errors.js";

@@ -5,10 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
-      "@emi-tracker/shared": path.resolve(
-        import.meta.dirname,
-        "../../packages/shared/src/index.ts",
-      ),
+      "@due-day/shared": path.resolve(import.meta.dirname, "../../packages/shared/src/index.ts"),
     },
   },
   test: {

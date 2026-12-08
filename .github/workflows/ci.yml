@@ -50,8 +50,8 @@ jobs:
 
       - name: Generate Prisma client and apply migrations
         run: |
-          pnpm --filter @emi-tracker/api db:generate
-          pnpm --filter @emi-tracker/api db:deploy
+          pnpm --filter @due-day/api db:generate
+          pnpm --filter @due-day/api db:deploy
 
       - name: Build packages
         run: pnpm build

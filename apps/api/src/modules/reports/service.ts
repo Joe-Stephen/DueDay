@@ -9,7 +9,7 @@ import type {
   PayoffReportResponse,
   PayoffTimelinePoint,
   SpendingReportResponse,
-} from "@emi-tracker/shared";
+} from "@due-day/shared";
 import type { PrismaClient } from "@prisma/client";
 import type { Clock } from "@/lib/clock.js";
 import { addCalendarMonthsFirstDay, formatUtcDate, getMonthStartInTimezone } from "@/lib/dates.js";

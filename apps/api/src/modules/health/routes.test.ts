@@ -1,4 +1,4 @@
-import { healthResponseSchema, apiErrorSchema } from "@emi-tracker/shared";
+import { healthResponseSchema, apiErrorSchema } from "@due-day/shared";
 import { describe, expect, it } from "vitest";
 import { buildApp } from "@/app.js";
 import type { Clock } from "@/lib/clock.js";

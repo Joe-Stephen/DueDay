@@ -1,4 +1,4 @@
-import { authTokensResponseSchema, userProfileSchema } from "@emi-tracker/shared";
+import { authTokensResponseSchema, userProfileSchema } from "@due-day/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "@/app.js";
 import type { Clock } from "@/lib/clock.js";

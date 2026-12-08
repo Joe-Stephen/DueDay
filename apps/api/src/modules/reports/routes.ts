@@ -1,4 +1,4 @@
-import { cashflowQuerySchema, spendingQuerySchema } from "@emi-tracker/shared";
+import { cashflowQuerySchema, spendingQuerySchema } from "@due-day/shared";
 import type { FastifyInstance, preHandlerAsyncHookHandler } from "fastify";
 import type { ReportsService } from "@/modules/reports/service.js";
 
@@ -37,7 +37,7 @@ export function registerReportRoutes(app: FastifyInstance, options: ReportRoutes
     return reply
       .code(200)
       .header("content-type", "text/csv; charset=utf-8")
-      .header("content-disposition", 'attachment; filename="emi-tracker-report.csv"')
+      .header("content-disposition", 'attachment; filename="due-day-report.csv"')
       .send(csv);
   });
 }

@@ -1,4 +1,4 @@
-import type { ApiErrorResponse } from "@emi-tracker/shared";
+import type { ApiErrorResponse } from "@due-day/shared";
 import type { FastifyInstance } from "fastify";
 import { ZodError } from "zod";
 import { AppError } from "@/lib/errors.js";

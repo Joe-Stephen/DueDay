@@ -3,7 +3,7 @@ import {
   interestReportResponseSchema,
   payoffReportResponseSchema,
   spendingReportResponseSchema,
-} from "@emi-tracker/shared";
+} from "@due-day/shared";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildApp } from "@/app.js";
 import type { Clock } from "@/lib/clock.js";
@@ -168,6 +168,7 @@ describe("reports API integration", () => {
     });
     expect(csvRes.statusCode).toBe(200);
     expect(csvRes.headers["content-type"]).toContain("text/csv");
+    expect(csvRes.headers["content-disposition"]).toContain("due-day-report.csv");
     expect(csvRes.body).toContain("RecordType,Date,Title,SubType,AmountINR,StatusOrNotes");
     expect(csvRes.body).toContain("'=CMD('calc')");
     expect(csvRes.body).not.toContain(",=CMD");

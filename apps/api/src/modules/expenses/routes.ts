@@ -4,7 +4,7 @@ import {
   listExpensesQuerySchema,
   updateExpenseBodySchema,
   uuidParamSchema,
-} from "@emi-tracker/shared";
+} from "@due-day/shared";
 import type { FastifyInstance, preHandlerAsyncHookHandler } from "fastify";
 import type { ExpensesService } from "@/modules/expenses/service.js";
 
