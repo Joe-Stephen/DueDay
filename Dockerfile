@@ -41,5 +41,5 @@ USER node
 
 EXPOSE 3000
 
-CMD ["sh", "-c", "pnpm --filter @due-day/api db:deploy && node apps/api/dist/server.js"]
+CMD ["sh", "-c", "node apps/api/scripts/prisma-with-env.mjs migrate deploy && node apps/api/dist/server.js"]
 
