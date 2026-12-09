@@ -11,7 +11,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_APP_ENV": "development"
+        "EXPO_PUBLIC_APP_ENV": "development",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "324676544514-ik79qsi5adcammhf8jv09tkb7foip6ji.apps.googleusercontent.com"
       }
     },
     "staging": {
@@ -21,7 +22,8 @@
       },
       "env": {
         "EXPO_PUBLIC_APP_ENV": "staging",
-        "EXPO_PUBLIC_API_URL": "https://staging-api.dueday.example.com"
+        "EXPO_PUBLIC_API_URL": "https://staging-api.dueday.example.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "324676544514-ik79qsi5adcammhf8jv09tkb7foip6ji.apps.googleusercontent.com"
       }
     },
     "production": {
@@ -31,7 +33,8 @@
       },
       "env": {
         "EXPO_PUBLIC_APP_ENV": "production",
-        "EXPO_PUBLIC_API_URL": "https://api.dueday.example.com"
+        "EXPO_PUBLIC_API_URL": "https://api.dueday.example.com",
+        "EXPO_PUBLIC_GOOGLE_CLIENT_ID": "324676544514-ik79qsi5adcammhf8jv09tkb7foip6ji.apps.googleusercontent.com"
       }
     }
   },

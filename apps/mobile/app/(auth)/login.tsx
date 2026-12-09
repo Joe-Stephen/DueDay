@@ -2,7 +2,7 @@ import { requestOtpBodySchema, verifyOtpBodySchema } from "@due-day/shared";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { StyleSheet, Text, View } from "react-native";
 import { z } from "zod";
@@ -35,28 +35,71 @@ function GoogleSignInButton({
 }) {
   const { signInWithAuthResponse } = useAuth();
   const [submitting, setSubmitting] = useState(false);
+  const lastHandledResponseRef = useRef<unknown>(null);
 
-  const [request, , promptAsync] = Google.useIdTokenAuthRequest({
+  const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
     clientId,
   });
+
+  useEffect(() => {
+    if (!response || response === lastHandledResponseRef.current) {
+      return;
+    }
+    lastHandledResponseRef.current = response;
+
+    let cancelled = false;
+    const processResponse = async () => {
+      try {
+        if (response.type === "error") {
+          onError(response.error?.message || "Google Sign-In failed");
+          return;
+        }
+
+        if (response.type !== "success") {
+          return;
+        }
+
+        const idToken = response.authentication?.idToken ?? response.params.id_token;
+        if (!idToken) {
+          onError("Google Sign-In did not return an ID token.");
+          return;
+        }
+
+        const authRes = await apiClient.googleLogin({ idToken });
+        await signInWithAuthResponse(authRes);
+      } catch (err) {
+        if (!cancelled) {
+          onError(err instanceof Error ? err.message : "Google Sign-In failed");
+        }
+      } finally {
+        if (!cancelled) {
+          setSubmitting(false);
+        }
+      }
+    };
+
+    void processResponse();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [response, onError, signInWithAuthResponse]);
 
   const handlePress = async () => {
     onError("");
     setSubmitting(true);
     try {
       const result = await promptAsync();
-      if (result.type === "success") {
-        const idToken = result.params.id_token;
-        if (!idToken) {
-          onError("Google Sign-In did not return an ID token.");
-          return;
+      // On Android, promptAsync() resolves with the auth code before useIdTokenAuthRequest
+      // exchanges it into `response`, so only stop submitting here if the prompt didn't succeed.
+      if (result.type !== "success") {
+        if (result.type === "error") {
+          onError(result.error?.message || "Google Sign-In failed");
         }
-        const authRes = await apiClient.googleLogin({ idToken });
-        await signInWithAuthResponse(authRes);
+        setSubmitting(false);
       }
     } catch (err) {
       onError(err instanceof Error ? err.message : "Google Sign-In failed");
-    } finally {
       setSubmitting(false);
     }
   };
@@ -80,6 +123,10 @@ export default function LoginScreen() {
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+
+  const handleGoogleError = useCallback((msg: string) => {
+    setErrorMessage(msg || null);
+  }, []);
 
   const emailForm = useForm<EmailFormValues>({
     resolver: zodResolver(emailFormSchema),
@@ -207,10 +254,7 @@ export default function LoginScreen() {
       <Card>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Or continue with Google</Text>
         {mobileEnv.googleClientId ? (
-          <GoogleSignInButton
-            clientId={mobileEnv.googleClientId}
-            onError={(msg) => setErrorMessage(msg || null)}
-          />
+          <GoogleSignInButton clientId={mobileEnv.googleClientId} onError={handleGoogleError} />
         ) : (
           <Text style={[styles.helper, { color: colors.textMuted }]}>
             Set EXPO_PUBLIC_GOOGLE_CLIENT_ID to enable Google Sign-In in this build.
