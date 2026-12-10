@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRegisterDeviceMutation } from "@/api/hooks";
@@ -5,7 +6,7 @@ import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { getNotificationPermissionState, requestAndGetPushToken } from "@/lib/notifications";
 import { savePushToken } from "@/lib/storage";
-import { Spacing } from "@/theme/tokens";
+import { Radius, Spacing } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 export function ReminderPromptBanner({ hasActiveLoans }: { hasActiveLoans: boolean }) {
@@ -47,12 +48,18 @@ export function ReminderPromptBanner({ hasActiveLoans }: { hasActiveLoans: boole
   };
 
   return (
-    <Card style={{ backgroundColor: colors.primarySoft, borderColor: colors.primary }}>
-      <Text style={[styles.title, { color: colors.text }]}>Never miss an EMI due date</Text>
-      <Text style={[styles.body, { color: colors.textMuted }]}>
-        Enable reminders to receive an alert 3 days before and on your EMI due date. You can adjust
-        timing anytime in Settings.
-      </Text>
+    <Card variant="accent">
+      <View style={styles.row}>
+        <View style={[styles.iconBox, { backgroundColor: colors.primary }]}>
+          <Ionicons name="notifications" size={18} color={colors.primaryText} />
+        </View>
+        <View style={styles.flex1}>
+          <Text style={[styles.title, { color: colors.text }]}>Never miss an EMI due date</Text>
+          <Text style={[styles.body, { color: colors.textMuted }]}>
+            Get alerts 3 days before and on your EMI due date. Adjust anytime in Settings.
+          </Text>
+        </View>
+      </View>
       {statusMessage ? (
         <Text style={[styles.body, { color: colors.textMuted }]}>{statusMessage}</Text>
       ) : null}
@@ -60,24 +67,40 @@ export function ReminderPromptBanner({ hasActiveLoans }: { hasActiveLoans: boole
         <Button
           title="Enable reminders"
           compact
+          pill
+          leftIcon="notifications-outline"
           loading={registerMutation.isPending}
           onPress={() => {
             void handleEnable();
           }}
         />
-        <Button title="Not now" variant="outline" compact onPress={() => setVisible(false)} />
+        <Button title="Not now" variant="ghost" compact pill onPress={() => setVisible(false)} />
       </View>
     </Card>
   );
 }
 
 const styles = StyleSheet.create({
+  flex1: { flex: 1, gap: 2 },
+  row: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: Spacing.md,
+  },
+  iconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   title: {
     fontSize: 15,
     fontWeight: "700",
   },
   body: {
     fontSize: 13,
+    lineHeight: 18,
   },
   actions: {
     flexDirection: "row",

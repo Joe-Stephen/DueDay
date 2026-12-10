@@ -49,6 +49,11 @@ function AuthNavigator() {
         screenOptions={{
           headerStyle: { backgroundColor: colors.surface },
           headerTintColor: colors.text,
+          headerShadowVisible: false,
+          headerTitleStyle: {
+            fontWeight: "700",
+            fontSize: 17,
+          },
           contentStyle: { backgroundColor: colors.background },
         }}
       >
