@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { Alert, StyleSheet, Text, View } from "react-native";
@@ -11,10 +12,14 @@ import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { ScreenContainer } from "@/components/ScreenContainer";
+import { SegmentedControl } from "@/components/SegmentedControl";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
-import { bpsToPercentInput, formatAmountInr } from "@/lib/formatters";
-import { Radius, Spacing } from "@/theme/tokens";
+import { bpsToPercentInput, formatAmountInr, formatCalendarDate } from "@/lib/formatters";
+import { getLoanTypeMeta } from "@/lib/loan-ui";
+import { Radius, Spacing, Typography } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
+
+type ScheduleFilter = "ALL" | "DUE" | "PAID";
 
 export default function LoanDetailScreen() {
   const { colors } = useAppTheme();
@@ -26,6 +31,7 @@ export default function LoanDetailScreen() {
   const undoPaymentMutation = useUndoPaymentMutation(id);
   const closeLoanMutation = useCloseLoanMutation(id);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [scheduleFilter, setScheduleFilter] = useState<ScheduleFilter>("ALL");
 
   const paymentByScheduleId = useMemo(() => {
     const map = new Map<string, string>();
@@ -37,9 +43,20 @@ export default function LoanDetailScreen() {
     return map;
   }, [loan?.payments]);
 
+  const filteredSchedules = useMemo(() => {
+    const list = loan?.schedules ?? [];
+    if (scheduleFilter === "DUE") {
+      return list.filter((s) => s.status !== "PAID");
+    }
+    if (scheduleFilter === "PAID") {
+      return list.filter((s) => s.status === "PAID");
+    }
+    return list;
+  }, [loan?.schedules, scheduleFilter]);
+
   if (isLoading) {
     return (
-      <ScreenContainer>
+      <ScreenContainer edges={["bottom", "left", "right"]}>
         <LoadingState message="Loading loan schedule..." />
       </ScreenContainer>
     );
@@ -47,7 +64,7 @@ export default function LoanDetailScreen() {
 
   if (error) {
     return (
-      <ScreenContainer>
+      <ScreenContainer edges={["bottom", "left", "right"]}>
         <ErrorState
           message={error.message}
           onRetry={() => {
@@ -60,14 +77,19 @@ export default function LoanDetailScreen() {
 
   if (!loan) {
     return (
-      <ScreenContainer>
+      <ScreenContainer edges={["bottom", "left", "right"]}>
         <EmptyState title="Loan not found" subtitle="This loan may have been removed." />
       </ScreenContainer>
     );
   }
 
+  const typeMeta = getLoanTypeMeta(loan.loanType);
+  const palette = typeMeta.getPalette(colors);
   const progressRatio =
     loan.totalInstallments > 0 ? loan.paidInstallments / loan.totalInstallments : 0;
+  const progressPct = Math.round(progressRatio * 100);
+  const dueCount = loan.schedules.filter((s) => s.status !== "PAID").length;
+  const paidCount = loan.schedules.length - dueCount;
 
   const confirmCloseLoan = () => {
     Alert.alert(
@@ -88,53 +110,75 @@ export default function LoanDetailScreen() {
 
   return (
     <ScreenContainer
+      edges={["bottom", "left", "right"]}
       refreshing={isRefetching}
       onRefresh={() => {
         void refetch();
       }}
     >
-      <Card>
+      <Card variant="elevated">
         <View style={styles.headerRow}>
+          <View style={[styles.typeIconBox, { backgroundColor: palette.bg }]}>
+            <Ionicons name={typeMeta.icon} size={22} color={palette.fg} />
+          </View>
           <View style={styles.flex1}>
             <Text style={[styles.provider, { color: colors.text }]}>{loan.provider}</Text>
             <Text style={[styles.subtitle, { color: colors.textMuted }]}>
-              {loan.loanType.replace("_", " ")} • {bpsToPercentInput(loan.interestRateBps)}% p.a.
+              {typeMeta.label} • {bpsToPercentInput(loan.interestRateBps)}% p.a.
             </Text>
           </View>
-          <Badge label={loan.status} tone={loan.status === "ACTIVE" ? "primary" : "neutral"} />
+          <Badge label={loan.status} dot tone={loan.status === "ACTIVE" ? "primary" : "neutral"} />
         </View>
 
-        <View style={styles.metricsRow}>
-          <View>
-            <Text style={[styles.metricLabel, { color: colors.textMuted }]}>EMI</Text>
-            <Text style={[styles.metricValue, { color: colors.text }]}>
+        <View
+          style={[
+            styles.metricsBox,
+            { backgroundColor: colors.surfaceMuted, borderColor: colors.borderSubtle },
+          ]}
+        >
+          <View style={styles.metricCell}>
+            <Text style={[styles.metricLabel, { color: colors.textSubtle }]}>Monthly EMI</Text>
+            <Text style={[styles.metricValue, Typography.tabular, { color: colors.text }]}>
               {formatAmountInr(loan.emiPaise, true)}
             </Text>
           </View>
-          <View>
-            <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Outstanding</Text>
-            <Text style={[styles.metricValue, { color: colors.text }]}>
+          <View style={[styles.metricDivider, { backgroundColor: colors.border }]} />
+          <View style={styles.metricCell}>
+            <Text style={[styles.metricLabel, { color: colors.textSubtle }]}>Outstanding</Text>
+            <Text style={[styles.metricValue, Typography.tabular, { color: colors.text }]}>
               {formatAmountInr(loan.outstandingPrincipalPaise)}
             </Text>
           </View>
-          <View>
-            <Text style={[styles.metricLabel, { color: colors.textMuted }]}>Progress</Text>
-            <Text style={[styles.metricValue, { color: colors.primary }]}>
+          <View style={[styles.metricDivider, { backgroundColor: colors.border }]} />
+          <View style={styles.metricCell}>
+            <Text style={[styles.metricLabel, { color: colors.textSubtle }]}>Progress</Text>
+            <Text style={[styles.metricValue, Typography.tabular, { color: colors.primary }]}>
               {loan.paidInstallments}/{loan.totalInstallments}
             </Text>
           </View>
         </View>
 
-        <View style={[styles.progressTrack, { backgroundColor: colors.surfaceMuted }]}>
-          <View
-            style={[
-              styles.progressFill,
-              {
-                backgroundColor: colors.primary,
-                width: `${Math.round(progressRatio * 100)}%`,
-              },
-            ]}
-          />
+        <View style={styles.progressWrap}>
+          <View style={[styles.progressTrack, { backgroundColor: colors.surfaceMuted }]}>
+            <View
+              style={[
+                styles.progressFill,
+                {
+                  backgroundColor: colors.primary,
+                  width: `${progressPct}%`,
+                },
+              ]}
+            />
+          </View>
+          <View style={styles.progressLabels}>
+            <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+              Due day: {loan.dueDay} of each month
+              {loan.autopayEnabled ? " • Autopay on" : ""}
+            </Text>
+            <Text style={[styles.progressPct, Typography.tabular, { color: colors.primary }]}>
+              {progressPct}% paid
+            </Text>
+          </View>
         </View>
 
         <View style={styles.actionRow}>
@@ -142,6 +186,8 @@ export default function LoanDetailScreen() {
             title="Edit loan"
             variant="outline"
             compact
+            pill
+            leftIcon="create-outline"
             onPress={() => router.push({ pathname: "/loans/form", params: { loanId: loan.id } })}
           />
           {loan.status === "ACTIVE" ? (
@@ -149,6 +195,8 @@ export default function LoanDetailScreen() {
               title="Close loan"
               variant="secondary"
               compact
+              pill
+              leftIcon="checkmark-done-outline"
               loading={closeLoanMutation.isPending}
               onPress={confirmCloseLoan}
             />
@@ -158,67 +206,118 @@ export default function LoanDetailScreen() {
         {actionError ? <Text style={{ color: colors.danger }}>{actionError}</Text> : null}
       </Card>
 
-      <Text style={[styles.sectionHeading, { color: colors.text }]}>Installment Schedule</Text>
+      <View style={styles.scheduleHeader}>
+        <Text style={[styles.sectionHeading, { color: colors.text }]}>Installment Schedule</Text>
+        <Badge label={`${loan.schedules.length} EMIs`} tone="neutral" />
+      </View>
 
-      {loan.schedules.map((item) => {
-        const paymentId = paymentByScheduleId.get(item.id);
-        const statusTone =
-          item.status === "PAID" ? "success" : item.status === "OVERDUE" ? "danger" : "warning";
+      <SegmentedControl
+        value={scheduleFilter}
+        onChange={setScheduleFilter}
+        options={[
+          { value: "ALL", label: "All", count: loan.schedules.length },
+          { value: "DUE", label: "Upcoming", count: dueCount },
+          { value: "PAID", label: "Paid", count: paidCount },
+        ]}
+      />
 
-        return (
-          <Card key={item.id}>
-            <View style={styles.scheduleRow}>
-              <View style={styles.flex1}>
-                <Text style={[styles.scheduleTitle, { color: colors.text }]}>
-                  #{item.installmentNo} • {item.dueDate}
-                </Text>
-                <Text style={[styles.scheduleSub, { color: colors.textMuted }]}>
-                  EMI {formatAmountInr(item.amountPaise, true)} (Principal{" "}
-                  {formatAmountInr(item.principalPaise)} + Interest{" "}
-                  {formatAmountInr(item.interestPaise)})
-                </Text>
-                <Text style={[styles.scheduleSub, { color: colors.textMuted }]}>
-                  Closing balance: {formatAmountInr(item.closingBalancePaise)}
-                </Text>
-              </View>
+      {filteredSchedules.length === 0 ? (
+        <EmptyState
+          icon="checkmark-circle-outline"
+          title="No matching installments"
+          subtitle="Switch filter tabs above to view other installments."
+        />
+      ) : (
+        filteredSchedules.map((item) => {
+          const paymentId = paymentByScheduleId.get(item.id);
+          const statusTone =
+            item.status === "PAID" ? "success" : item.status === "OVERDUE" ? "danger" : "warning";
+          const accentColor =
+            item.status === "PAID"
+              ? colors.successSoft
+              : item.status === "OVERDUE"
+                ? colors.dangerSoft
+                : colors.warningSoft;
+          const accentFg =
+            item.status === "PAID"
+              ? colors.success
+              : item.status === "OVERDUE"
+                ? colors.danger
+                : colors.warning;
 
-              <View style={styles.scheduleActions}>
-                <Badge label={item.status} tone={statusTone} />
-                {item.status !== "PAID" ? (
-                  <Button
-                    title="Mark paid"
-                    compact
-                    loading={recordPaymentMutation.isPending}
-                    onPress={() => {
-                      setActionError(null);
-                      void recordPaymentMutation
-                        .mutateAsync({ loanId: loan.id, body: { scheduleId: item.id } })
-                        .catch((err: unknown) => {
-                          setActionError(
-                            err instanceof Error ? err.message : "Could not record payment",
-                          );
+          return (
+            <Card key={item.id} style={styles.scheduleCard}>
+              <View style={styles.scheduleRow}>
+                <View style={[styles.installmentPill, { backgroundColor: accentColor }]}>
+                  <Text style={[styles.installmentNo, Typography.tabular, { color: accentFg }]}>
+                    #{item.installmentNo}
+                  </Text>
+                </View>
+
+                <View style={styles.flex1}>
+                  <View style={styles.scheduleTopRow}>
+                    <Text style={[styles.scheduleTitle, { color: colors.text }]}>
+                      {formatCalendarDate(item.dueDate)}
+                    </Text>
+                    <Badge label={item.status} tone={statusTone} />
+                  </View>
+                  <Text
+                    style={[styles.scheduleAmount, Typography.tabular, { color: colors.primary }]}
+                  >
+                    {formatAmountInr(item.amountPaise, true)}
+                  </Text>
+                  <Text
+                    style={[styles.scheduleSub, Typography.tabular, { color: colors.textMuted }]}
+                  >
+                    Principal {formatAmountInr(item.principalPaise)} • Interest{" "}
+                    {formatAmountInr(item.interestPaise)}
+                  </Text>
+                  <Text
+                    style={[styles.scheduleSub, Typography.tabular, { color: colors.textSubtle }]}
+                  >
+                    Closing balance: {formatAmountInr(item.closingBalancePaise)}
+                  </Text>
+                </View>
+
+                <View style={styles.scheduleActions}>
+                  {item.status !== "PAID" ? (
+                    <Button
+                      title="Mark paid"
+                      compact
+                      pill
+                      loading={recordPaymentMutation.isPending}
+                      onPress={() => {
+                        setActionError(null);
+                        void recordPaymentMutation
+                          .mutateAsync({ loanId: loan.id, body: { scheduleId: item.id } })
+                          .catch((err: unknown) => {
+                            setActionError(
+                              err instanceof Error ? err.message : "Could not record payment",
+                            );
+                          });
+                      }}
+                    />
+                  ) : paymentId ? (
+                    <Button
+                      title="Undo"
+                      variant="outline"
+                      compact
+                      pill
+                      loading={undoPaymentMutation.isPending}
+                      onPress={() => {
+                        setActionError(null);
+                        void undoPaymentMutation.mutateAsync(paymentId).catch((err: unknown) => {
+                          setActionError(err instanceof Error ? err.message : "Could not undo");
                         });
-                    }}
-                  />
-                ) : paymentId ? (
-                  <Button
-                    title="Undo"
-                    variant="outline"
-                    compact
-                    loading={undoPaymentMutation.isPending}
-                    onPress={() => {
-                      setActionError(null);
-                      void undoPaymentMutation.mutateAsync(paymentId).catch((err: unknown) => {
-                        setActionError(err instanceof Error ? err.message : "Could not undo");
-                      });
-                    }}
-                  />
-                ) : null}
+                      }}
+                    />
+                  ) : null}
+                </View>
               </View>
-            </View>
-          </Card>
-        );
-      })}
+            </Card>
+          );
+        })
+      )}
     </ScreenContainer>
   );
 }
@@ -227,19 +326,50 @@ const styles = StyleSheet.create({
   flex1: { flex: 1 },
   headerRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: Spacing.sm,
+    alignItems: "center",
+    gap: Spacing.md,
   },
-  provider: { fontSize: 22, fontWeight: "800" },
-  subtitle: { fontSize: 13 },
-  metricsRow: {
+  typeIconBox: {
+    width: 46,
+    height: 46,
+    borderRadius: Radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  provider: {
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  subtitle: {
+    fontSize: 12,
+  },
+  metricsBox: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: Spacing.xs,
+    alignItems: "center",
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    padding: Spacing.md,
   },
-  metricLabel: { fontSize: 12 },
-  metricValue: { fontSize: 16, fontWeight: "700" },
+  metricCell: {
+    flex: 1,
+    gap: 2,
+  },
+  metricDivider: {
+    width: 1,
+    height: 28,
+    marginHorizontal: Spacing.sm,
+  },
+  metricLabel: {
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  metricValue: {
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  progressWrap: {
+    gap: 6,
+  },
   progressTrack: {
     height: 8,
     borderRadius: Radius.pill,
@@ -249,30 +379,67 @@ const styles = StyleSheet.create({
     height: "100%",
     borderRadius: Radius.pill,
   },
+  progressLabels: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  progressPct: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
   actionRow: {
     flexDirection: "row",
     gap: Spacing.sm,
     marginTop: Spacing.xs,
   },
-  sectionHeading: {
-    fontSize: 18,
-    fontWeight: "700",
-  },
-  scheduleRow: {
+  scheduleHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    gap: Spacing.sm,
+    marginTop: Spacing.xs,
   },
-  scheduleActions: {
-    alignItems: "flex-end",
+  sectionHeading: {
+    ...Typography.sectionTitle,
+  },
+  scheduleCard: {
+    padding: Spacing.md,
+  },
+  scheduleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+  },
+  installmentPill: {
+    width: 42,
+    height: 42,
+    borderRadius: Radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  installmentNo: {
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  scheduleTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: Spacing.xs,
+    flexWrap: "wrap",
   },
   scheduleTitle: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "700",
+  },
+  scheduleAmount: {
+    fontSize: 15,
+    fontWeight: "800",
+    marginTop: 2,
   },
   scheduleSub: {
     fontSize: 12,
+  },
+  scheduleActions: {
+    alignItems: "flex-end",
   },
 });

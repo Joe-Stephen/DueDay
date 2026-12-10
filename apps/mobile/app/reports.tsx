@@ -1,5 +1,7 @@
+import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import React, { useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { BarChart, LineChart, PieChart } from "react-native-gifted-charts";
 import { apiClient } from "@/api/client";
 import {
@@ -14,23 +16,20 @@ import { Card } from "@/components/Card";
 import { ScreenContainer } from "@/components/ScreenContainer";
 import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { exportAndShareTextFile } from "@/lib/export-file";
-import { formatAmountInr, getCurrentMonthKey, shiftMonthKey } from "@/lib/formatters";
-import { Spacing } from "@/theme/tokens";
+import {
+  formatAmountInr,
+  formatCalendarDate,
+  formatMonthLabel,
+  formatShortMonthName,
+  getCurrentMonthKey,
+  shiftMonthKey,
+} from "@/lib/formatters";
+import { getHeroShadow, Radius, Spacing, Typography } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-const PIE_PALETTE = [
-  "#0F766E",
-  "#2563EB",
-  "#D97706",
-  "#DC2626",
-  "#7C3AED",
-  "#059669",
-  "#DB2777",
-  "#475569",
-] as const;
-
 export default function ReportsScreen() {
-  const { colors } = useAppTheme();
+  const { colors, isDark } = useAppTheme();
+  const { width: windowWidth } = useWindowDimensions();
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthKey);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [exportingCsv, setExportingCsv] = useState(false);
@@ -39,6 +38,8 @@ export default function ReportsScreen() {
   const spendingQuery = useSpendingReportQuery(selectedMonth);
   const interestQuery = useInterestReportQuery();
   const payoffQuery = usePayoffReportQuery();
+
+  const chartWidth = Math.max(220, windowWidth - 110);
 
   const isLoading =
     cashflowQuery.isLoading ||
@@ -62,8 +63,8 @@ export default function ReportsScreen() {
     return recentSix.flatMap((m) => [
       {
         value: Math.round(m.incomePaise / 100),
-        label: m.month.slice(5),
-        spacing: 2,
+        label: formatShortMonthName(m.month),
+        spacing: 3,
         frontColor: colors.primary,
       },
       {
@@ -76,17 +77,17 @@ export default function ReportsScreen() {
   const emiTrendData = useMemo(() => {
     return (cashflowQuery.data?.months ?? []).map((m) => ({
       value: m.emiToIncomeRatio !== null ? Math.round(m.emiToIncomeRatio * 1000) / 10 : 0,
-      label: m.month.slice(5),
+      label: formatShortMonthName(m.month),
     }));
   }, [cashflowQuery.data?.months]);
 
   const pieData = useMemo(() => {
     return (spendingQuery.data?.categories ?? []).map((cat, index) => ({
       value: Math.max(1, Math.round(cat.amountPaise / 100)),
-      color: PIE_PALETTE[index % PIE_PALETTE.length] ?? colors.primary,
+      color: colors.chartPalette[index % colors.chartPalette.length] ?? colors.primary,
       text: `${cat.sharePercent.toFixed(0)}%`,
     }));
-  }, [spendingQuery.data?.categories, colors.primary]);
+  }, [spendingQuery.data?.categories, colors.chartPalette, colors.primary]);
 
   const handleExportCsv = async () => {
     setExportStatus(null);
@@ -106,8 +107,15 @@ export default function ReportsScreen() {
     }
   };
 
+  const totalPrincipalPaid = interestQuery.data?.totalPrincipalPaidPaise ?? 0;
+  const totalInterestPaid = interestQuery.data?.totalInterestPaidPaise ?? 0;
+  const totalPaidSum = totalPrincipalPaid + totalInterestPaid;
+  const principalPaidShare =
+    totalPaidSum > 0 ? Math.round((totalPrincipalPaid / totalPaidSum) * 100) : 0;
+
   return (
     <ScreenContainer
+      edges={["bottom", "left", "right"]}
       refreshing={
         cashflowQuery.isRefetching ||
         spendingQuery.isRefetching ||
@@ -117,10 +125,15 @@ export default function ReportsScreen() {
       onRefresh={refetchAll}
     >
       <View style={styles.headerRow}>
-        <Text style={[styles.heading, { color: colors.text }]}>Reports</Text>
+        <View>
+          <Text style={[styles.eyebrow, { color: colors.textSubtle }]}>ANALYTICS</Text>
+          <Text style={[styles.heading, { color: colors.text }]}>Reports</Text>
+        </View>
         <Button
           title="Export CSV"
+          leftIcon="download-outline"
           compact
+          pill
           loading={exportingCsv}
           onPress={() => {
             void handleExportCsv();
@@ -128,120 +141,220 @@ export default function ReportsScreen() {
         />
       </View>
 
-      {exportStatus ? <Text style={{ color: colors.primary }}>{exportStatus}</Text> : null}
+      {exportStatus ? (
+        <View style={[styles.statusBanner, { backgroundColor: colors.primarySoft }]}>
+          <Ionicons name="checkmark-circle" size={16} color={colors.primary} />
+          <Text style={[styles.statusText, { color: colors.primary }]}>{exportStatus}</Text>
+        </View>
+      ) : null}
 
       {isLoading ? <LoadingState message="Calculating financial reports..." /> : null}
       {loadError ? <ErrorState message={loadError.message} onRetry={refetchAll} /> : null}
 
       {!isLoading && !loadError ? (
         <>
-          <Card>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Payoff Timeline & Debt-Free Date
-            </Text>
-            <View style={styles.highlightBox}>
-              <Text style={[styles.muted, { color: colors.textMuted }]}>Debt-free by</Text>
-              <Text style={[styles.debtFreeDate, { color: colors.primary }]}>
-                {payoffQuery.data?.debtFreeDate ?? "Debt-free now"}
+          <LinearGradient
+            colors={[colors.heroGradient[0], colors.heroGradient[1], colors.heroGradient[2]]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.heroCard, getHeroShadow(isDark)]}
+          >
+            <View style={styles.heroHeader}>
+              <View style={[styles.heroIconBox, { backgroundColor: colors.heroSurface }]}>
+                <Ionicons name="flag-outline" size={18} color={colors.heroText} />
+              </View>
+              <Text style={[styles.heroEyebrow, { color: colors.heroTextMuted }]}>
+                PROJECTED DEBT-FREE DATE
               </Text>
             </View>
+            <Text style={[styles.debtFreeDate, { color: colors.heroText }]}>
+              {payoffQuery.data?.debtFreeDate
+                ? formatCalendarDate(payoffQuery.data.debtFreeDate)
+                : "Debt-free now"}
+            </Text>
+
             {(payoffQuery.data?.loans ?? []).length === 0 ? (
-              <Text style={[styles.muted, { color: colors.textMuted }]}>
+              <Text style={[styles.heroSub, { color: colors.heroTextMuted }]}>
                 No active loans remaining.
               </Text>
             ) : (
-              (payoffQuery.data?.loans ?? []).map((loan) => (
-                <View key={loan.loanId} style={styles.rowBetween}>
-                  <Text style={[styles.itemTitle, { color: colors.text }]}>
-                    {loan.provider} ({loan.remainingInstallments} left)
+              <View
+                style={[
+                  styles.payoffList,
+                  { backgroundColor: colors.heroSurface, borderColor: colors.heroBorder },
+                ]}
+              >
+                {(payoffQuery.data?.loans ?? []).map((loan, idx) => (
+                  <View
+                    key={loan.loanId}
+                    style={[
+                      styles.rowBetween,
+                      idx > 0
+                        ? { borderTopWidth: 1, borderTopColor: colors.heroBorder, paddingTop: 8 }
+                        : undefined,
+                    ]}
+                  >
+                    <View>
+                      <Text style={[styles.payoffProvider, { color: colors.heroText }]}>
+                        {loan.provider}
+                      </Text>
+                      <Text style={[styles.payoffMeta, { color: colors.heroTextMuted }]}>
+                        {loan.remainingInstallments} EMIs left
+                      </Text>
+                    </View>
+                    <View style={styles.alignRight}>
+                      <Text
+                        style={[
+                          styles.payoffProvider,
+                          Typography.tabular,
+                          { color: colors.heroText },
+                        ]}
+                      >
+                        {formatAmountInr(loan.outstandingPrincipalPaise)}
+                      </Text>
+                      <Text style={[styles.payoffMeta, { color: colors.heroTextMuted }]}>
+                        {loan.payoffDate ? formatCalendarDate(loan.payoffDate) : "—"}
+                      </Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </LinearGradient>
+
+          <Card>
+            <View style={styles.sectionHeader}>
+              <View style={styles.titleIconRow}>
+                <View style={[styles.sectionIcon, { backgroundColor: colors.primarySoft }]}>
+                  <Ionicons name="bar-chart-outline" size={16} color={colors.primary} />
+                </View>
+                <View>
+                  <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                    Monthly Cashflow
                   </Text>
-                  <Text style={[styles.muted, { color: colors.textMuted }]}>
-                    {loan.payoffDate ?? "—"} • {formatAmountInr(loan.outstandingPrincipalPaise)}
+                  <Text style={[styles.muted, { color: colors.textSubtle }]}>
+                    Last 6 months (₹)
                   </Text>
                 </View>
-              ))
-            )}
-          </Card>
-
-          <Card>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Monthly Cashflow (Last 6 Months, ₹)
-            </Text>
-            <Text style={[styles.muted, { color: colors.textMuted }]}>
-              Teal: Income • Amber: Expenses + EMIs paid
-            </Text>
-            {cashflowBars.length > 0 ? (
-              <BarChart
-                data={cashflowBars}
-                barWidth={14}
-                spacing={16}
-                roundedTop
-                xAxisThickness={1}
-                yAxisThickness={0}
-                xAxisColor={colors.border}
-                yAxisTextStyle={{ color: colors.textMuted, fontSize: 10 }}
-                xAxisLabelTextStyle={{ color: colors.textMuted, fontSize: 10 }}
-                noOfSections={4}
-              />
-            ) : null}
-            {(cashflowQuery.data?.months ?? []).slice(-3).map((m) => (
-              <View key={m.month} style={styles.rowBetween}>
-                <Text style={[styles.itemTitle, { color: colors.text }]}>{m.month}</Text>
-                <Text
-                  style={{
-                    color: m.netCashflowPaise >= 0 ? colors.success : colors.danger,
-                    fontWeight: "700",
-                  }}
-                >
-                  Net {formatAmountInr(m.netCashflowPaise)}
-                </Text>
               </View>
-            ))}
+            </View>
+
+            <View style={styles.legendPills}>
+              <Badge label="Income" dot tone="primary" />
+              <Badge label="Expenses + EMIs" dot tone="warning" />
+            </View>
+
+            {cashflowBars.length > 0 ? (
+              <View style={styles.chartWrap}>
+                <BarChart
+                  data={cashflowBars}
+                  width={chartWidth}
+                  barWidth={12}
+                  spacing={18}
+                  roundedTop
+                  xAxisThickness={1}
+                  yAxisThickness={0}
+                  xAxisColor={colors.border}
+                  rulesColor={colors.borderSubtle}
+                  yAxisTextStyle={{ color: colors.textSubtle, fontSize: 10 }}
+                  xAxisLabelTextStyle={{ color: colors.textSubtle, fontSize: 10 }}
+                  noOfSections={4}
+                />
+              </View>
+            ) : null}
+
+            <View style={[styles.netBox, { backgroundColor: colors.surfaceMuted }]}>
+              {(cashflowQuery.data?.months ?? []).slice(-3).map((m) => (
+                <View key={m.month} style={styles.rowBetween}>
+                  <Text style={[styles.itemTitle, { color: colors.text }]}>
+                    {formatMonthLabel(m.month, true)}
+                  </Text>
+                  <Text
+                    style={[
+                      Typography.tabular,
+                      {
+                        color: m.netCashflowPaise >= 0 ? colors.success : colors.danger,
+                        fontWeight: "700",
+                        fontSize: 13,
+                      },
+                    ]}
+                  >
+                    Net {formatAmountInr(m.netCashflowPaise)}
+                  </Text>
+                </View>
+              ))}
+            </View>
           </Card>
 
           <Card>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              12-Month EMI-to-Income Trend (%)
-            </Text>
+            <View style={styles.titleIconRow}>
+              <View style={[styles.sectionIcon, { backgroundColor: colors.infoSoft }]}>
+                <Ionicons name="trending-up-outline" size={16} color={colors.info} />
+              </View>
+              <View>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                  EMI-to-Income Trend
+                </Text>
+                <Text style={[styles.muted, { color: colors.textSubtle }]}>12-month ratio (%)</Text>
+              </View>
+            </View>
+
             {emiTrendData.length > 0 ? (
-              <LineChart
-                data={emiTrendData}
-                color={colors.primary}
-                thickness={2}
-                dataPointsColor={colors.primary}
-                xAxisColor={colors.border}
-                yAxisTextStyle={{ color: colors.textMuted, fontSize: 10 }}
-                xAxisLabelTextStyle={{ color: colors.textMuted, fontSize: 10 }}
-                noOfSections={4}
-              />
+              <View style={styles.chartWrap}>
+                <LineChart
+                  data={emiTrendData}
+                  width={chartWidth}
+                  curved
+                  areaChart
+                  startFillColor={colors.primarySoft}
+                  endFillColor={colors.surface}
+                  startOpacity={0.7}
+                  endOpacity={0.05}
+                  color={colors.primary}
+                  thickness={2.5}
+                  dataPointsColor={colors.primary}
+                  xAxisColor={colors.border}
+                  yAxisThickness={0}
+                  rulesColor={colors.borderSubtle}
+                  yAxisTextStyle={{ color: colors.textSubtle, fontSize: 10 }}
+                  xAxisLabelTextStyle={{ color: colors.textSubtle, fontSize: 10 }}
+                  noOfSections={4}
+                />
+              </View>
             ) : null}
           </Card>
 
           <Card>
             <View style={styles.headerRow}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>
-                Spending by Category
-              </Text>
+              <View style={styles.titleIconRow}>
+                <View style={[styles.sectionIcon, { backgroundColor: colors.purpleSoft }]}>
+                  <Ionicons name="pie-chart-outline" size={16} color={colors.purple} />
+                </View>
+                <Text style={[styles.sectionTitle, { color: colors.text }]}>Spending</Text>
+              </View>
               <View style={styles.monthButtons}>
-                <Button
-                  title="<"
-                  variant="secondary"
-                  compact
+                <Pressable
                   onPress={() => setSelectedMonth((m) => shiftMonthKey(m, -1))}
-                />
-                <Text style={[styles.itemTitle, { color: colors.text }]}>{selectedMonth}</Text>
-                <Button
-                  title=">"
-                  variant="secondary"
-                  compact
+                  style={[styles.monthBtn, { backgroundColor: colors.surfaceMuted }]}
+                >
+                  <Ionicons name="chevron-back" size={15} color={colors.text} />
+                </Pressable>
+                <Text style={[styles.itemTitle, { color: colors.text }]}>
+                  {formatMonthLabel(selectedMonth, true)}
+                </Text>
+                <Pressable
                   onPress={() => setSelectedMonth((m) => shiftMonthKey(m, 1))}
-                />
+                  style={[styles.monthBtn, { backgroundColor: colors.surfaceMuted }]}
+                >
+                  <Ionicons name="chevron-forward" size={15} color={colors.text} />
+                </Pressable>
               </View>
             </View>
 
             {pieData.length === 0 ? (
               <EmptyState
-                title={`No expenses in ${selectedMonth}`}
+                icon="pie-chart-outline"
+                title={`No expenses in ${formatMonthLabel(selectedMonth, true)}`}
                 subtitle="Record expenses in the Money tab to view category distribution."
               />
             ) : (
@@ -250,68 +363,113 @@ export default function ReportsScreen() {
                   <PieChart
                     data={pieData}
                     donut
-                    radius={72}
-                    innerRadius={42}
+                    radius={78}
+                    innerRadius={48}
                     innerCircleColor={colors.surface}
                     centerLabelComponent={() => (
-                      <Text style={{ color: colors.text, fontWeight: "700", fontSize: 12 }}>
-                        {formatAmountInr(spendingQuery.data?.totalExpensePaise ?? 0)}
-                      </Text>
+                      <View style={styles.pieCenter}>
+                        <Text style={[styles.pieCenterLabel, { color: colors.textSubtle }]}>
+                          Total
+                        </Text>
+                        <Text
+                          style={[styles.pieCenterVal, Typography.tabular, { color: colors.text }]}
+                        >
+                          {formatAmountInr(spendingQuery.data?.totalExpensePaise ?? 0)}
+                        </Text>
+                      </View>
                     )}
                   />
                 </View>
-                {(spendingQuery.data?.categories ?? []).map((cat, idx) => (
-                  <View key={cat.categoryId} style={styles.rowBetween}>
-                    <View style={styles.legendLeft}>
-                      <View
-                        style={[
-                          styles.swatch,
-                          { backgroundColor: PIE_PALETTE[idx % PIE_PALETTE.length] },
-                        ]}
-                      />
-                      <Text style={[styles.itemTitle, { color: colors.text }]}>
-                        {cat.categoryName}
-                      </Text>
-                    </View>
-                    <Text style={[styles.muted, { color: colors.textMuted }]}>
-                      {formatAmountInr(cat.amountPaise)} ({cat.sharePercent.toFixed(1)}%)
-                    </Text>
-                  </View>
-                ))}
+
+                <View style={styles.catList}>
+                  {(spendingQuery.data?.categories ?? []).map((cat, idx) => {
+                    const swatchColor =
+                      colors.chartPalette[idx % colors.chartPalette.length] ?? colors.primary;
+                    return (
+                      <View key={cat.categoryId} style={styles.catItem}>
+                        <View style={styles.rowBetween}>
+                          <View style={styles.legendLeft}>
+                            <View style={[styles.swatch, { backgroundColor: swatchColor }]} />
+                            <Text style={[styles.itemTitle, { color: colors.text }]}>
+                              {cat.categoryName}
+                            </Text>
+                          </View>
+                          <Text
+                            style={[styles.catAmount, Typography.tabular, { color: colors.text }]}
+                          >
+                            {formatAmountInr(cat.amountPaise)}{" "}
+                            <Text style={{ color: colors.textSubtle }}>
+                              ({cat.sharePercent.toFixed(1)}%)
+                            </Text>
+                          </Text>
+                        </View>
+                        <View style={[styles.catTrack, { backgroundColor: colors.surfaceMuted }]}>
+                          <View
+                            style={[
+                              styles.catFill,
+                              {
+                                backgroundColor: swatchColor,
+                                width: `${Math.min(100, Math.max(2, cat.sharePercent))}%`,
+                              },
+                            ]}
+                          />
+                        </View>
+                      </View>
+                    );
+                  })}
+                </View>
               </>
             )}
           </Card>
 
           <Card>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>
-              Interest vs Principal Paid
-            </Text>
-            <View style={styles.rowBetween}>
-              <Badge
-                label={`Principal Paid: ${formatAmountInr(
-                  interestQuery.data?.totalPrincipalPaidPaise ?? 0,
-                )}`}
-                tone="success"
-              />
-              <Badge
-                label={`Interest Paid: ${formatAmountInr(
-                  interestQuery.data?.totalInterestPaidPaise ?? 0,
-                )}`}
-                tone="warning"
-              />
+            <View style={styles.titleIconRow}>
+              <View style={[styles.sectionIcon, { backgroundColor: colors.successSoft }]}>
+                <Ionicons name="layers-outline" size={16} color={colors.success} />
+              </View>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>
+                Interest vs Principal Paid
+              </Text>
             </View>
 
+            <View style={styles.rowBetween}>
+              <Badge
+                label={`Principal: ${formatAmountInr(totalPrincipalPaid)}`}
+                dot
+                tone="success"
+              />
+              <Badge label={`Interest: ${formatAmountInr(totalInterestPaid)}`} dot tone="warning" />
+            </View>
+
+            {totalPaidSum > 0 ? (
+              <View style={[styles.stackedTrack, { backgroundColor: colors.warning }]}>
+                <View
+                  style={[
+                    styles.stackedPrincipal,
+                    { backgroundColor: colors.success, width: `${principalPaidShare}%` },
+                  ]}
+                />
+              </View>
+            ) : null}
+
             {(interestQuery.data?.loans ?? []).map((loan) => (
-              <View key={loan.loanId} style={styles.loanInterestRow}>
-                <Text style={[styles.itemTitle, { color: colors.text }]}>
-                  {loan.provider} ({loan.status})
-                </Text>
-                <Text style={[styles.muted, { color: colors.textMuted }]}>
-                  Paid: {formatAmountInr(loan.principalPaidPaise)} principal /{" "}
+              <View
+                key={loan.loanId}
+                style={[styles.loanInterestRow, { borderTopColor: colors.borderSubtle }]}
+              >
+                <View style={styles.rowBetween}>
+                  <Text style={[styles.itemTitle, { color: colors.text }]}>{loan.provider}</Text>
+                  <Badge
+                    label={loan.status}
+                    tone={loan.status === "ACTIVE" ? "primary" : "neutral"}
+                  />
+                </View>
+                <Text style={[styles.muted, Typography.tabular, { color: colors.textMuted }]}>
+                  Paid: {formatAmountInr(loan.principalPaidPaise)} principal •{" "}
                   {formatAmountInr(loan.interestPaidPaise)} interest
                 </Text>
-                <Text style={[styles.muted, { color: colors.textMuted }]}>
-                  Remaining: {formatAmountInr(loan.principalRemainingPaise)} principal /{" "}
+                <Text style={[styles.muted, Typography.tabular, { color: colors.textSubtle }]}>
+                  Remaining: {formatAmountInr(loan.principalRemainingPaise)} principal •{" "}
                   {formatAmountInr(loan.interestRemainingPaise)} interest
                 </Text>
               </View>
@@ -330,20 +488,104 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.sm,
   },
+  eyebrow: {
+    ...Typography.eyebrow,
+  },
   heading: {
-    fontSize: 26,
-    fontWeight: "800",
+    ...Typography.pageTitle,
   },
-  sectionTitle: {
-    fontSize: 17,
+  statusBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    padding: Spacing.sm,
+    borderRadius: Radius.md,
+  },
+  statusText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  heroCard: {
+    borderRadius: Radius.xl,
+    padding: Spacing.lg,
+    gap: Spacing.sm,
+  },
+  heroHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  heroIconBox: {
+    width: 30,
+    height: 30,
+    borderRadius: Radius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  heroEyebrow: {
+    fontSize: 11,
     fontWeight: "700",
-  },
-  highlightBox: {
-    gap: 2,
+    letterSpacing: 0.9,
   },
   debtFreeDate: {
-    fontSize: 22,
+    fontSize: 28,
     fontWeight: "800",
+    letterSpacing: -0.5,
+  },
+  heroSub: {
+    fontSize: 13,
+  },
+  payoffList: {
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    padding: Spacing.md,
+    gap: 8,
+    marginTop: Spacing.xs,
+  },
+  payoffProvider: {
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  payoffMeta: {
+    fontSize: 11,
+  },
+  alignRight: {
+    alignItems: "flex-end",
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  titleIconRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.sm,
+  },
+  sectionIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: Radius.sm,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sectionTitle: {
+    ...Typography.sectionTitle,
+  },
+  legendPills: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+  },
+  chartWrap: {
+    paddingTop: Spacing.sm,
+    overflow: "hidden",
+  },
+  netBox: {
+    padding: Spacing.md,
+    borderRadius: Radius.md,
+    gap: Spacing.xs,
+    marginTop: Spacing.xs,
   },
   rowBetween: {
     flexDirection: "row",
@@ -357,9 +599,46 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: Spacing.xs,
   },
+  monthBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: Radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   pieWrap: {
     alignItems: "center",
     paddingVertical: Spacing.sm,
+  },
+  pieCenter: {
+    alignItems: "center",
+  },
+  pieCenterLabel: {
+    fontSize: 10,
+    fontWeight: "600",
+  },
+  pieCenterVal: {
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  catList: {
+    gap: Spacing.sm,
+  },
+  catItem: {
+    gap: 5,
+  },
+  catAmount: {
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  catTrack: {
+    height: 6,
+    borderRadius: Radius.pill,
+    overflow: "hidden",
+  },
+  catFill: {
+    height: "100%",
+    borderRadius: Radius.pill,
   },
   legendLeft: {
     flexDirection: "row",
@@ -371,6 +650,15 @@ const styles = StyleSheet.create({
     height: 10,
     borderRadius: 5,
   },
+  stackedTrack: {
+    height: 10,
+    borderRadius: Radius.pill,
+    overflow: "hidden",
+    marginVertical: Spacing.xs,
+  },
+  stackedPrincipal: {
+    height: "100%",
+  },
   itemTitle: {
     fontSize: 14,
     fontWeight: "700",
@@ -379,7 +667,8 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   loanInterestRow: {
-    gap: 2,
-    paddingVertical: Spacing.xs,
+    gap: 3,
+    paddingTop: Spacing.sm,
+    borderTopWidth: 1,
   },
 });

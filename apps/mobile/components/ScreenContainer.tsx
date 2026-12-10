@@ -1,6 +1,13 @@
 import React from "react";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  KeyboardAvoidingView,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { Spacing } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
@@ -9,6 +16,7 @@ interface ScreenContainerProps {
   scroll?: boolean;
   refreshing?: boolean;
   onRefresh?: () => void;
+  edges?: Edge[];
 }
 
 export function ScreenContainer({
@@ -16,40 +24,42 @@ export function ScreenContainer({
   scroll = true,
   refreshing = false,
   onRefresh,
+  edges = ["top", "left", "right"],
 }: ScreenContainerProps) {
   const { colors } = useAppTheme();
 
   if (!scroll) {
     return (
-      <SafeAreaView
-        edges={["top", "left", "right"]}
-        style={[styles.safe, { backgroundColor: colors.background }]}
-      >
+      <SafeAreaView edges={edges} style={[styles.safe, { backgroundColor: colors.background }]}>
         <View style={styles.content}>{children}</View>
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView
-      edges={["top", "left", "right"]}
-      style={[styles.safe, { backgroundColor: colors.background }]}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-        refreshControl={
-          onRefresh ? (
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={colors.primary}
-            />
-          ) : undefined
-        }
+    <SafeAreaView edges={edges} style={[styles.safe, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView
+        style={styles.safe}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        {children}
-      </ScrollView>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            onRefresh ? (
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                tintColor={colors.primary}
+                colors={[colors.primary]}
+              />
+            ) : undefined
+          }
+        >
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -64,8 +74,9 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
   },
   scrollContent: {
-    padding: Spacing.lg,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.md,
+    paddingBottom: Spacing.xxl + Spacing.md,
     gap: Spacing.md,
-    paddingBottom: Spacing.xxl,
   },
 });

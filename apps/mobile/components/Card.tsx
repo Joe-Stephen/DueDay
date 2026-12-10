@@ -1,18 +1,48 @@
 import React from "react";
-import { StyleSheet, View, type ViewStyle } from "react-native";
-import { Radius, Spacing } from "@/theme/tokens";
+import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { getCardShadow, Radius, Spacing } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
-export function Card({ children, style }: { children: React.ReactNode; style?: ViewStyle }) {
-  const { colors } = useAppTheme();
+type CardVariant = "default" | "elevated" | "muted" | "accent";
+
+export function Card({
+  children,
+  style,
+  variant = "default",
+}: {
+  children: React.ReactNode;
+  style?: StyleProp<ViewStyle>;
+  variant?: CardVariant;
+}) {
+  const { colors, isDark } = useAppTheme();
+
+  const surfaceColor =
+    variant === "elevated"
+      ? colors.surfaceElevated
+      : variant === "muted"
+        ? colors.surfaceMuted
+        : variant === "accent"
+          ? colors.primarySoft
+          : colors.surface;
+
+  const borderColor =
+    variant === "accent"
+      ? colors.primary
+      : variant === "muted"
+        ? colors.borderSubtle
+        : colors.border;
+
+  const shadowStyle =
+    variant === "default" || variant === "elevated" ? getCardShadow(isDark) : undefined;
 
   return (
     <View
       style={[
         styles.card,
+        shadowStyle,
         {
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
+          backgroundColor: surfaceColor,
+          borderColor,
         },
         style,
       ]}

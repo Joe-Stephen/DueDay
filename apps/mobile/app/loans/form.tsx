@@ -1,4 +1,5 @@
 import { calculateEmi, createLoanBodySchema, loanTypeSchema, type LoanType } from "@due-day/shared";
+import { Ionicons } from "@expo/vector-icons";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo } from "react";
@@ -20,7 +21,8 @@ import {
   parsePercentToBps,
   parseRupeesToPaise,
 } from "@/lib/formatters";
-import { Radius, Spacing } from "@/theme/tokens";
+import { getLoanTypeMeta } from "@/lib/loan-ui";
+import { Radius, Spacing, Typography } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 const LOAN_TYPES: LoanType[] = [
@@ -126,7 +128,7 @@ export default function LoanFormScreen() {
   const tenureStr = useWatch({ control: form.control, name: "tenureMonths" });
   const overrideEmi = useWatch({ control: form.control, name: "overrideEmi" });
 
-  const previewEmiPaise = useMemo(() => {
+  const previewStats = useMemo(() => {
     const principalPaise = parseRupeesToPaise(principalStr);
     const bps = parsePercentToBps(rateStr);
     const tenure = Number.parseInt(tenureStr, 10);
@@ -140,7 +142,10 @@ export default function LoanFormScreen() {
       return null;
     }
     try {
-      return calculateEmi(principalPaise, bps, tenure);
+      const emiPaise = calculateEmi(principalPaise, bps, tenure);
+      const totalPayable = emiPaise * tenure;
+      const totalInterest = Math.max(0, totalPayable - principalPaise);
+      return { emiPaise, totalInterest, totalPayable };
     } catch {
       return null;
     }
@@ -190,15 +195,20 @@ export default function LoanFormScreen() {
 
   if (isEditing && detailQuery.isLoading) {
     return (
-      <ScreenContainer>
+      <ScreenContainer edges={["bottom", "left", "right"]}>
         <LoadingState message="Loading loan..." />
       </ScreenContainer>
     );
   }
 
   return (
-    <ScreenContainer>
+    <ScreenContainer edges={["bottom", "left", "right"]}>
       <Card>
+        <View style={styles.sectionHeader}>
+          <Ionicons name="business-outline" size={18} color={colors.primary} />
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Lender & Category</Text>
+        </View>
+
         <Controller
           control={form.control}
           name="provider"
@@ -206,6 +216,7 @@ export default function LoanFormScreen() {
             <TextField
               label="Lender / Provider"
               placeholder="HDFC Bank"
+              leftIcon="business-outline"
               value={field.value}
               onChangeText={field.onChange}
               error={fieldState.error?.message}
@@ -221,6 +232,7 @@ export default function LoanFormScreen() {
             <View style={styles.chipWrap}>
               {LOAN_TYPES.map((type) => {
                 const selected = field.value === type;
+                const meta = getLoanTypeMeta(type);
                 return (
                   <Pressable
                     key={type}
@@ -233,13 +245,18 @@ export default function LoanFormScreen() {
                       },
                     ]}
                   >
+                    <Ionicons
+                      name={meta.icon}
+                      size={13}
+                      color={selected ? colors.primary : colors.textMuted}
+                    />
                     <Text
                       style={[
                         styles.chipText,
                         { color: selected ? colors.primary : colors.textMuted },
                       ]}
                     >
-                      {type.replace("_", " ")}
+                      {meta.shortLabel}
                     </Text>
                   </Pressable>
                 );
@@ -247,14 +264,22 @@ export default function LoanFormScreen() {
             </View>
           )}
         />
+      </Card>
+
+      <Card>
+        <View style={styles.sectionHeader}>
+          <Ionicons name="calculator-outline" size={18} color={colors.primary} />
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Loan Terms</Text>
+        </View>
 
         <Controller
           control={form.control}
           name="principalRupees"
           render={({ field, fieldState }) => (
             <TextField
-              label="Principal (₹)"
+              label="Loan Principal"
               placeholder="500000"
+              prefix="₹"
               keyboardType="decimal-pad"
               value={field.value}
               onChangeText={field.onChange}
@@ -263,49 +288,91 @@ export default function LoanFormScreen() {
           )}
         />
 
-        <Controller
-          control={form.control}
-          name="interestPercent"
-          render={({ field, fieldState }) => (
-            <TextField
-              label="Annual Interest Rate (%)"
-              placeholder="9.5"
-              keyboardType="decimal-pad"
-              value={field.value}
-              onChangeText={field.onChange}
-              error={fieldState.error?.message}
+        <View style={styles.twoColRow}>
+          <View style={styles.flex1}>
+            <Controller
+              control={form.control}
+              name="interestPercent"
+              render={({ field, fieldState }) => (
+                <TextField
+                  label="Interest (p.a.)"
+                  placeholder="9.5"
+                  suffix="%"
+                  keyboardType="decimal-pad"
+                  value={field.value}
+                  onChangeText={field.onChange}
+                  error={fieldState.error?.message}
+                />
+              )}
             />
-          )}
-        />
-
-        <Controller
-          control={form.control}
-          name="tenureMonths"
-          render={({ field, fieldState }) => (
-            <TextField
-              label="Tenure (months)"
-              placeholder="36"
-              keyboardType="number-pad"
-              value={field.value}
-              onChangeText={field.onChange}
-              error={fieldState.error?.message}
+          </View>
+          <View style={styles.flex1}>
+            <Controller
+              control={form.control}
+              name="tenureMonths"
+              render={({ field, fieldState }) => (
+                <TextField
+                  label="Tenure"
+                  placeholder="36"
+                  suffix="mo"
+                  keyboardType="number-pad"
+                  value={field.value}
+                  onChangeText={field.onChange}
+                  error={fieldState.error?.message}
+                />
+              )}
             />
-          )}
-        />
+          </View>
+        </View>
 
-        <View style={[styles.previewBox, { backgroundColor: colors.primarySoft }]}>
-          <Text style={[styles.previewLabel, { color: colors.textMuted }]}>Calculated EMI</Text>
-          <Text style={[styles.previewValue, { color: colors.primary }]}>
-            {previewEmiPaise !== null ? formatAmountInr(previewEmiPaise, true) : "—"}
-          </Text>
+        <View
+          style={[
+            styles.previewBox,
+            { backgroundColor: colors.primarySoft, borderColor: colors.primary },
+          ]}
+        >
+          <View style={styles.previewMainRow}>
+            <Text style={[styles.previewLabel, { color: colors.textMuted }]}>
+              Estimated Monthly EMI
+            </Text>
+            <Text style={[styles.previewValue, Typography.tabular, { color: colors.primary }]}>
+              {previewStats ? formatAmountInr(previewStats.emiPaise, true) : "—"}
+            </Text>
+          </View>
+          {previewStats ? (
+            <View style={[styles.previewSubRow, { borderTopColor: colors.border }]}>
+              <Text
+                style={[styles.previewSubText, Typography.tabular, { color: colors.textMuted }]}
+              >
+                Total Interest: {formatAmountInr(previewStats.totalInterest)}
+              </Text>
+              <Text
+                style={[styles.previewSubText, Typography.tabular, { color: colors.textMuted }]}
+              >
+                Total: {formatAmountInr(previewStats.totalPayable)}
+              </Text>
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.switchRow}>
-          <Text style={[styles.label, { color: colors.text }]}>Override monthly EMI</Text>
+          <View style={styles.flex1}>
+            <Text style={[styles.label, { color: colors.text }]}>Override monthly EMI</Text>
+            <Text style={[styles.switchHint, { color: colors.textSubtle }]}>
+              Use if your lender charges a custom fixed EMI
+            </Text>
+          </View>
           <Controller
             control={form.control}
             name="overrideEmi"
-            render={({ field }) => <Switch value={field.value} onValueChange={field.onChange} />}
+            render={({ field }) => (
+              <Switch
+                value={field.value}
+                onValueChange={field.onChange}
+                trackColor={{ false: colors.border, true: colors.primarySoft }}
+                thumbColor={field.value ? colors.primary : colors.surface}
+              />
+            )}
           />
         </View>
 
@@ -315,8 +382,9 @@ export default function LoanFormScreen() {
             name="emiOverrideRupees"
             render={({ field, fieldState }) => (
               <TextField
-                label="Custom EMI (₹)"
+                label="Custom EMI"
                 placeholder="16500"
+                prefix="₹"
                 keyboardType="decimal-pad"
                 value={field.value}
                 onChangeText={field.onChange}
@@ -325,42 +393,68 @@ export default function LoanFormScreen() {
             )}
           />
         ) : null}
+      </Card>
 
-        <Controller
-          control={form.control}
-          name="startDate"
-          render={({ field, fieldState }) => (
-            <TextField
-              label="Start Date (YYYY-MM-DD)"
-              placeholder="2026-12-01"
-              value={field.value}
-              onChangeText={field.onChange}
-              error={fieldState.error?.message}
-            />
-          )}
-        />
+      <Card>
+        <View style={styles.sectionHeader}>
+          <Ionicons name="calendar-outline" size={18} color={colors.primary} />
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Schedule & Notes</Text>
+        </View>
 
-        <Controller
-          control={form.control}
-          name="dueDay"
-          render={({ field, fieldState }) => (
-            <TextField
-              label="Monthly Due Day (1–31)"
-              placeholder="5"
-              keyboardType="number-pad"
-              value={field.value}
-              onChangeText={field.onChange}
-              error={fieldState.error?.message}
+        <View style={styles.twoColRow}>
+          <View style={styles.flex1}>
+            <Controller
+              control={form.control}
+              name="startDate"
+              render={({ field, fieldState }) => (
+                <TextField
+                  label="Start Date"
+                  placeholder="2026-12-01"
+                  hint="YYYY-MM-DD"
+                  value={field.value}
+                  onChangeText={field.onChange}
+                  error={fieldState.error?.message}
+                />
+              )}
             />
-          )}
-        />
+          </View>
+          <View style={styles.flex1}>
+            <Controller
+              control={form.control}
+              name="dueDay"
+              render={({ field, fieldState }) => (
+                <TextField
+                  label="Due Day"
+                  placeholder="5"
+                  hint="Day of month (1–31)"
+                  keyboardType="number-pad"
+                  value={field.value}
+                  onChangeText={field.onChange}
+                  error={fieldState.error?.message}
+                />
+              )}
+            />
+          </View>
+        </View>
 
         <View style={styles.switchRow}>
-          <Text style={[styles.label, { color: colors.text }]}>Autopay enabled</Text>
+          <View style={styles.flex1}>
+            <Text style={[styles.label, { color: colors.text }]}>Autopay enabled</Text>
+            <Text style={[styles.switchHint, { color: colors.textSubtle }]}>
+              Show an Autopay badge on upcoming dues
+            </Text>
+          </View>
           <Controller
             control={form.control}
             name="autopayEnabled"
-            render={({ field }) => <Switch value={field.value} onValueChange={field.onChange} />}
+            render={({ field }) => (
+              <Switch
+                value={field.value}
+                onValueChange={field.onChange}
+                trackColor={{ false: colors.border, true: colors.successSoft }}
+                thumbColor={field.value ? colors.success : colors.surface}
+              />
+            )}
           />
         </View>
 
@@ -371,32 +465,47 @@ export default function LoanFormScreen() {
             <TextField
               label="Notes (optional)"
               placeholder="Account / vehicle details"
+              leftIcon="document-text-outline"
               value={field.value}
               onChangeText={field.onChange}
               error={fieldState.error?.message}
             />
           )}
         />
-
-        {submitError ? (
-          <Text style={[styles.error, { color: colors.danger }]}>{submitError}</Text>
-        ) : null}
-
-        <Button
-          title={isEditing ? "Save loan changes" : "Create loan"}
-          loading={createMutation.isPending || updateMutation.isPending}
-          onPress={() => {
-            void form.handleSubmit(onSubmit)();
-          }}
-        />
       </Card>
+
+      {submitError ? (
+        <View style={[styles.errorBox, { backgroundColor: colors.dangerSoft }]}>
+          <Ionicons name="alert-circle" size={16} color={colors.danger} />
+          <Text style={[styles.error, { color: colors.danger }]}>{submitError}</Text>
+        </View>
+      ) : null}
+
+      <Button
+        title={isEditing ? "Save loan changes" : "Create loan"}
+        leftIcon="checkmark-circle-outline"
+        loading={createMutation.isPending || updateMutation.isPending}
+        onPress={() => {
+          void form.handleSubmit(onSubmit)();
+        }}
+      />
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
+  flex1: { flex: 1 },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    marginBottom: 2,
+  },
+  sectionTitle: {
+    ...Typography.sectionTitle,
+  },
   label: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
   },
   chipWrap: {
@@ -405,8 +514,11 @@ const styles = StyleSheet.create({
     gap: Spacing.xs,
   },
   chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
+    paddingVertical: 7,
     borderRadius: Radius.pill,
     borderWidth: 1,
   },
@@ -414,28 +526,60 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
   },
+  twoColRow: {
+    flexDirection: "row",
+    gap: Spacing.sm,
+  },
   previewBox: {
     borderRadius: Radius.md,
+    borderWidth: 1,
     padding: Spacing.md,
+    gap: Spacing.xs,
+  },
+  previewMainRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
   },
   previewLabel: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
   },
   previewValue: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: "800",
+  },
+  previewSubRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingTop: Spacing.xs,
+    borderTopWidth: 1,
+  },
+  previewSubText: {
+    fontSize: 12,
+    fontWeight: "600",
   },
   switchRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: Spacing.md,
     paddingVertical: Spacing.xs,
   },
+  switchHint: {
+    fontSize: 12,
+    marginTop: 1,
+  },
+  errorBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    padding: Spacing.sm,
+    borderRadius: Radius.md,
+  },
   error: {
+    flex: 1,
     fontSize: 13,
+    fontWeight: "600",
   },
 });

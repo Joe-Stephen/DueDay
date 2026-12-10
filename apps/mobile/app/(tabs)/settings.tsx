@@ -1,7 +1,8 @@
-import React, { useState } from "react";
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
+import { useRouter } from "expo-router";
+import React, { useState } from "react";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "@/api/auth-context";
 import { apiClient } from "@/api/client";
 import {
@@ -10,6 +11,7 @@ import {
   useRegisterDeviceMutation,
   useUpdateMeMutation,
 } from "@/api/hooks";
+import { Badge } from "@/components/Badge";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { ScreenContainer } from "@/components/ScreenContainer";
@@ -17,12 +19,54 @@ import { ErrorState, LoadingState } from "@/components/StateViews";
 import { TextField } from "@/components/TextField";
 import { mobileEnv } from "@/lib/env";
 import { exportAndShareTextFile } from "@/lib/export-file";
+import { getProviderInitials, type IoniconName } from "@/lib/loan-ui";
 import { requestAndGetPushToken } from "@/lib/notifications";
 import { clearAuthTokens, clearPushToken, savePushToken } from "@/lib/storage";
-import { Radius, Spacing } from "@/theme/tokens";
+import { Radius, Spacing, Typography } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 const REMINDER_DAY_OPTIONS = [1, 3, 7] as const;
+
+function SettingsActionRow({
+  icon,
+  iconBg,
+  iconColor,
+  title,
+  subtitle,
+  onPress,
+  loading = false,
+}: {
+  icon: IoniconName;
+  iconBg: string;
+  iconColor: string;
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+  loading?: boolean;
+}) {
+  const { colors } = useAppTheme();
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={loading}
+      style={({ pressed }) => [styles.actionListRow, { opacity: pressed ? 0.75 : 1 }]}
+    >
+      <View style={[styles.actionIconBox, { backgroundColor: iconBg }]}>
+        <Ionicons name={icon} size={18} color={iconColor} />
+      </View>
+      <View style={styles.flex1}>
+        <Text style={[styles.actionRowTitle, { color: colors.text }]}>{title}</Text>
+        <Text style={[styles.actionRowSub, { color: colors.textSubtle }]}>{subtitle}</Text>
+      </View>
+      {loading ? (
+        <ActivityIndicator size="small" color={colors.primary} />
+      ) : (
+        <Ionicons name="chevron-forward" size={18} color={colors.textSubtle} />
+      )}
+    </Pressable>
+  );
+}
 
 export default function SettingsTabScreen() {
   const { colors } = useAppTheme();
@@ -165,6 +209,8 @@ export default function SettingsTabScreen() {
     );
   }
 
+  const displayName = profile.name?.trim() || "Due Day Member";
+
   return (
     <ScreenContainer
       refreshing={meQuery.isRefetching}
@@ -172,23 +218,64 @@ export default function SettingsTabScreen() {
         void meQuery.refetch();
       }}
     >
-      <Text style={[styles.heading, { color: colors.text }]}>Settings</Text>
+      <View>
+        <Text style={[styles.eyebrow, { color: colors.textSubtle }]}>ACCOUNT</Text>
+        <Text style={[styles.heading, { color: colors.text }]}>Settings</Text>
+      </View>
+
+      <Card variant="elevated">
+        <View style={styles.profileRow}>
+          <View style={[styles.avatar, { backgroundColor: colors.primarySoft }]}>
+            <Text style={[styles.avatarText, { color: colors.primary }]}>
+              {getProviderInitials(profile.name?.trim() || profile.email)}
+            </Text>
+          </View>
+          <View style={styles.flex1}>
+            <Text style={[styles.profileName, { color: colors.text }]}>{displayName}</Text>
+            <Text style={[styles.muted, { color: colors.textMuted }]} numberOfLines={1}>
+              {profile.email}
+            </Text>
+          </View>
+          <Badge label={profile.timezone} icon="globe-outline" tone="neutral" />
+        </View>
+      </Card>
+
+      {statusMessage ? (
+        <View style={[styles.feedbackBox, { backgroundColor: colors.successSoft }]}>
+          <Ionicons name="checkmark-circle" size={16} color={colors.success} />
+          <Text style={[styles.feedbackText, { color: colors.success }]}>{statusMessage}</Text>
+        </View>
+      ) : null}
+
+      {errorMessage ? (
+        <View style={[styles.feedbackBox, { backgroundColor: colors.dangerSoft }]}>
+          <Ionicons name="alert-circle" size={16} color={colors.danger} />
+          <Text style={[styles.feedbackText, { color: colors.danger }]}>{errorMessage}</Text>
+        </View>
+      ) : null}
 
       <Card>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Profile & Reminders</Text>
-        <Text style={[styles.muted, { color: colors.textMuted }]}>
-          Signed in as {profile.email}
-        </Text>
+        <View style={styles.sectionHeader}>
+          <Ionicons name="notifications-outline" size={18} color={colors.primary} />
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Profile & Reminders</Text>
+        </View>
 
-        <TextField label="Name" placeholder="Your name" value={name} onChangeText={setName} />
+        <TextField
+          label="Display Name"
+          placeholder="Your name"
+          leftIcon="person-outline"
+          value={name}
+          onChangeText={setName}
+        />
         <TextField
           label="Timezone (IANA)"
           placeholder="Asia/Kolkata"
+          leftIcon="globe-outline"
           value={timezone}
           onChangeText={setTimezone}
         />
 
-        <Text style={[styles.label, { color: colors.text }]}>Remind me days before EMI due</Text>
+        <Text style={[styles.label, { color: colors.text }]}>Remind me before EMI due date</Text>
         <View style={styles.chipRow}>
           {REMINDER_DAY_OPTIONS.map((day) => {
             const active = reminderDays.includes(day);
@@ -204,8 +291,13 @@ export default function SettingsTabScreen() {
                   },
                 ]}
               >
+                {active ? <Ionicons name="checkmark" size={13} color={colors.primary} /> : null}
                 <Text
-                  style={{ color: active ? colors.primary : colors.textMuted, fontWeight: "600" }}
+                  style={{
+                    color: active ? colors.primary : colors.textMuted,
+                    fontWeight: "600",
+                    fontSize: 12,
+                  }}
                 >
                   {day} day{day > 1 ? "s" : ""} before
                 </Text>
@@ -217,6 +309,7 @@ export default function SettingsTabScreen() {
         <TextField
           label="Reminder hour (0–23 local time)"
           placeholder="9"
+          leftIcon="time-outline"
           keyboardType="number-pad"
           value={reminderHour}
           onChangeText={setReminderHour}
@@ -224,6 +317,7 @@ export default function SettingsTabScreen() {
 
         <Button
           title="Save preferences"
+          leftIcon="checkmark-circle-outline"
           loading={updateMe.isPending}
           onPress={() => {
             void handleSavePreferences();
@@ -232,6 +326,7 @@ export default function SettingsTabScreen() {
         <Button
           title="Enable / refresh push notifications"
           variant="outline"
+          leftIcon="notifications-outline"
           loading={registerDevice.isPending}
           onPress={() => {
             void handleEnablePush();
@@ -239,46 +334,58 @@ export default function SettingsTabScreen() {
         />
       </Card>
 
-      <Card>
-        <Text style={[styles.sectionTitle, { color: colors.text }]}>Reports & Data</Text>
-        <Button
-          title="Open financial reports"
-          variant="secondary"
+      <Card style={styles.listCard}>
+        <Text style={[styles.sectionTitle, styles.listTitle, { color: colors.text }]}>
+          Reports & Data
+        </Text>
+        <SettingsActionRow
+          icon="stats-chart-outline"
+          iconBg={colors.primarySoft}
+          iconColor={colors.primary}
+          title="Financial Reports"
+          subtitle="Payoff timeline, cashflow & category spending"
           onPress={() => router.push("/reports")}
         />
-        <Button
-          title="Export all data (JSON)"
-          variant="outline"
+        <View style={[styles.rowDivider, { backgroundColor: colors.borderSubtle }]} />
+        <SettingsActionRow
+          icon="cloud-download-outline"
+          iconBg={colors.infoSoft}
+          iconColor={colors.info}
+          title="Export All Data (JSON)"
+          subtitle="Download a complete copy of your records"
           loading={exporting}
           onPress={() => {
             void handleExportJson();
           }}
         />
-        <Button
+        <View style={[styles.rowDivider, { backgroundColor: colors.borderSubtle }]} />
+        <SettingsActionRow
+          icon="shield-checkmark-outline"
+          iconBg={colors.successSoft}
+          iconColor={colors.success}
           title="Privacy Policy & Terms"
-          variant="outline"
+          subtitle="How Due Day handles and protects your data"
           onPress={() => router.push("/legal")}
         />
-        <Button
-          title="Web deletion instructions"
-          variant="outline"
+        <View style={[styles.rowDivider, { backgroundColor: colors.borderSubtle }]} />
+        <SettingsActionRow
+          icon="open-outline"
+          iconBg={colors.surfaceMuted}
+          iconColor={colors.textMuted}
+          title="Web Deletion Instructions"
+          subtitle="View account deletion steps online"
           onPress={() => {
             void Linking.openURL(mobileEnv.accountDeletionUrl);
           }}
         />
       </Card>
 
-      {statusMessage ? <Text style={{ color: colors.success }}>{statusMessage}</Text> : null}
-      {errorMessage ? <Text style={{ color: colors.danger }}>{errorMessage}</Text> : null}
-
       <Card>
-        <View style={styles.dangerRow}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Account Actions</Text>
-          <Switch value={false} disabled style={{ opacity: 0 }} />
-        </View>
+        <Text style={[styles.sectionTitle, { color: colors.text }]}>Account Actions</Text>
         <Button
           title="Sign out"
           variant="secondary"
+          leftIcon="log-out-outline"
           onPress={() => {
             void signOut();
           }}
@@ -286,6 +393,7 @@ export default function SettingsTabScreen() {
         <Button
           title="Delete account permanently"
           variant="danger"
+          leftIcon="trash-outline"
           loading={deleteAccount.isPending}
           onPress={confirmDeleteAccount}
         />
@@ -295,16 +403,55 @@ export default function SettingsTabScreen() {
 }
 
 const styles = StyleSheet.create({
+  flex1: { flex: 1 },
+  eyebrow: {
+    ...Typography.eyebrow,
+  },
   heading: {
-    fontSize: 26,
+    ...Typography.pageTitle,
+  },
+  profileRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.md,
+  },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: Radius.pill,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarText: {
+    fontSize: 16,
     fontWeight: "800",
   },
+  profileName: {
+    fontSize: 16,
+    fontWeight: "800",
+  },
+  feedbackBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+    padding: Spacing.sm,
+    borderRadius: Radius.md,
+  },
+  feedbackText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.xs,
+  },
   sectionTitle: {
-    fontSize: 17,
-    fontWeight: "700",
+    ...Typography.sectionTitle,
   },
   label: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: "600",
   },
   muted: {
@@ -313,17 +460,45 @@ const styles = StyleSheet.create({
   chipRow: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: Spacing.sm,
+    gap: Spacing.xs,
   },
   chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
     paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
+    paddingVertical: 7,
     borderRadius: Radius.pill,
     borderWidth: 1,
   },
-  dangerRow: {
+  listCard: {
+    gap: 0,
+  },
+  listTitle: {
+    marginBottom: Spacing.xs,
+  },
+  actionListRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
+    gap: Spacing.md,
+    paddingVertical: Spacing.sm,
+  },
+  actionIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: Radius.md,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  actionRowTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  actionRowSub: {
+    fontSize: 12,
+  },
+  rowDivider: {
+    height: 1,
+    marginLeft: 52,
   },
 });
