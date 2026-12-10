@@ -35,7 +35,10 @@ async function start(): Promise<void> {
     },
   });
 
-  app.log.info({ mailer: env.SMTP_HOST ? "smtp" : "console" }, "Configured OTP mailer");
+  app.log.info(
+    { mailer: env.RESEND_API_KEY ? "resend" : env.SMTP_HOST ? "smtp" : "console" },
+    "Configured OTP mailer",
+  );
 
   const cronJobs = env.ENABLE_CRON_JOBS
     ? startCronJobs({

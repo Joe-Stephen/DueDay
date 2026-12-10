@@ -47,6 +47,8 @@ const envSchema = z
     SMTP_PASS: optionalNonEmptyString,
     SMTP_FROM: optionalNonEmptyString,
     SMTP_SECURE: optionalBooleanFromEnv,
+    RESEND_API_KEY: optionalNonEmptyString,
+    EMAIL_FROM: optionalNonEmptyString,
     ENABLE_CRON_JOBS: z
       .enum(["true", "false"])
       .default("true")
@@ -69,11 +71,19 @@ const envSchema = z
       });
     }
 
-    if (data.NODE_ENV === "production" && !data.SMTP_HOST) {
+    if (data.RESEND_API_KEY && !data.EMAIL_FROM && !data.SMTP_FROM) {
       ctx.addIssue({
         code: "custom",
-        path: ["SMTP_HOST"],
-        message: "SMTP_HOST is required in production",
+        path: ["EMAIL_FROM"],
+        message: "EMAIL_FROM (or SMTP_FROM) is required when RESEND_API_KEY is configured",
+      });
+    }
+
+    if (data.NODE_ENV === "production" && !data.SMTP_HOST && !data.RESEND_API_KEY) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["RESEND_API_KEY"],
+        message: "RESEND_API_KEY or SMTP_HOST is required in production",
       });
     }
   });
