@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { parseEnv } from "@/config/env.js";
-import { ConsoleMailer, createMailer, SmtpMailer } from "@/lib/mailer.js";
+import { ConsoleMailer, createMailer, ResendMailer, SmtpMailer } from "@/lib/mailer.js";
 
 const validDbUrl = "postgresql://postgres:postgres@localhost:5432/due_day?schema=public";
 const validSecretA = "dev-access-secret-minimum-32-characters-long";
@@ -62,5 +62,53 @@ describe("mailer", () => {
       SMTP_PASS: "app-password",
     });
     expect(createMailer(smtpEnv)).toBeInstanceOf(SmtpMailer);
+
+    const resendEnv = parseEnv({
+      DATABASE_URL: validDbUrl,
+      JWT_ACCESS_SECRET: validSecretA,
+      JWT_REFRESH_SECRET: validSecretB,
+      RESEND_API_KEY: "re_test_key",
+      EMAIL_FROM: "Due Day <noreply@example.com>",
+    });
+    expect(createMailer(resendEnv)).toBeInstanceOf(ResendMailer);
+  });
+
+  it("sends OTP email via Resend HTTPS API", async () => {
+    const mockFetch = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(JSON.stringify({ id: "email-1" }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    const mailer = new ResendMailer(
+      {
+        apiKey: "re_test_key",
+        from: "Due Day <noreply@example.com>",
+      },
+      mockFetch,
+    );
+
+    await mailer.sendOtp({
+      to: "user@example.com",
+      code: "482910",
+      expiresInMinutes: 10,
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [url, init] = mockFetch.mock.calls[0] ?? [];
+    expect(url).toBe("https://api.resend.com/emails");
+    expect(init?.method).toBe("POST");
+    expect(typeof init?.body).toBe("string");
+    const parsedBody = JSON.parse(typeof init?.body === "string" ? init.body : "{}") as {
+      from?: string;
+      to?: string[];
+      subject?: string;
+      text?: string;
+    };
+    expect(parsedBody.from).toBe("Due Day <noreply@example.com>");
+    expect(parsedBody.to).toEqual(["user@example.com"]);
+    expect(parsedBody.subject).toContain("verification code");
+    expect(parsedBody.text).toContain("482910");
   });
 });

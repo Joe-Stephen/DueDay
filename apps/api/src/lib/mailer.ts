@@ -34,6 +34,23 @@ export class ConsoleMailer implements Mailer {
   }
 }
 
+function buildOtpEmailContent(input: SendOtpEmailInput): {
+  subject: string;
+  text: string;
+  html: string;
+} {
+  return {
+    subject: "Your Due Day verification code",
+    text: `Your Due Day verification code is ${input.code}. It expires in ${input.expiresInMinutes} minutes. If you did not request this, you can safely ignore this email.`,
+    html: `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:480px;margin:0 auto;padding:24px;">
+  <h2 style="margin:0 0 12px;color:#0F766E;">Due Day</h2>
+  <p style="margin:0 0 16px;color:#111827;">Use the verification code below to sign in:</p>
+  <p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:0 0 16px;color:#0F172A;">${input.code}</p>
+  <p style="margin:0;color:#475569;font-size:13px;">This code expires in ${input.expiresInMinutes} minutes. If you did not request this, you can ignore this email.</p>
+</div>`,
+  };
+}
+
 export interface SmtpMailerConfig {
   host: string;
   port: number;
@@ -55,29 +72,79 @@ export class SmtpMailer implements Mailer {
         host: config.host,
         port: config.port,
         secure: config.secure ?? config.port === 465,
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 15_000,
         ...(config.user && config.pass ? { auth: { user: config.user, pass: config.pass } } : {}),
       });
   }
 
   public async sendOtp(input: SendOtpEmailInput): Promise<void> {
+    const content = buildOtpEmailContent(input);
     await this.transporter.sendMail({
       from: this.from,
       to: input.to,
-      subject: "Your Due Day verification code",
-      text: `Your Due Day verification code is ${input.code}. It expires in ${input.expiresInMinutes} minutes. If you did not request this, you can safely ignore this email.`,
-      html: `<div style="font-family:system-ui,-apple-system,sans-serif;max-width:480px;margin:0 auto;padding:24px;">
-  <h2 style="margin:0 0 12px;color:#0F766E;">Due Day</h2>
-  <p style="margin:0 0 16px;color:#111827;">Use the verification code below to sign in:</p>
-  <p style="font-size:28px;font-weight:700;letter-spacing:6px;margin:0 0 16px;color:#0F172A;">${input.code}</p>
-  <p style="margin:0;color:#475569;font-size:13px;">This code expires in ${input.expiresInMinutes} minutes. If you did not request this, you can ignore this email.</p>
-</div>`,
+      ...content,
     });
   }
 }
 
+export interface ResendMailerConfig {
+  apiKey: string;
+  from: string;
+}
+
+export class ResendMailer implements Mailer {
+  private readonly apiKey: string;
+  private readonly from: string;
+  private readonly fetchImpl: typeof fetch;
+
+  public constructor(config: ResendMailerConfig, fetchImpl: typeof fetch = fetch) {
+    this.apiKey = config.apiKey;
+    this.from = config.from;
+    this.fetchImpl = fetchImpl;
+  }
+
+  public async sendOtp(input: SendOtpEmailInput): Promise<void> {
+    const content = buildOtpEmailContent(input);
+    const response = await this.fetchImpl("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${this.apiKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        from: this.from,
+        to: [input.to],
+        ...content,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text().catch(() => "");
+      throw new Error(
+        `Resend email delivery failed (${response.status}): ${errorText || response.statusText}`,
+      );
+    }
+  }
+}
+
 export function createMailer(env: AppEnv): Mailer {
+  if (env.RESEND_API_KEY) {
+    const from = env.EMAIL_FROM ?? env.SMTP_FROM;
+    if (!from) {
+      throw new Error("EMAIL_FROM or SMTP_FROM must be configured when RESEND_API_KEY is set");
+    }
+
+    return new ResendMailer({
+      apiKey: env.RESEND_API_KEY,
+      from,
+    });
+  }
+
   if (env.SMTP_HOST) {
-    const from = env.SMTP_FROM ?? env.SMTP_USER;
+    const from = env.EMAIL_FROM ?? env.SMTP_FROM ?? env.SMTP_USER;
     if (!from) {
       throw new Error("SMTP_FROM or SMTP_USER must be configured when SMTP_HOST is set");
     }

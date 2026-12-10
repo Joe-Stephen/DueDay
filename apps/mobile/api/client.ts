@@ -177,11 +177,20 @@ class ApiClient {
       headers.authorization = `Bearer ${tokens.accessToken}`;
     }
 
-    const response = await fetch(`${mobileEnv.apiUrl}${path}`, {
-      method: options.method ?? "GET",
-      headers,
-      body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-    });
+    let response: Response;
+    try {
+      response = await fetch(`${mobileEnv.apiUrl}${path}`, {
+        method: options.method ?? "GET",
+        headers,
+        body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      });
+    } catch (error) {
+      const detail = error instanceof Error ? ` (${error.message})` : "";
+      const message = __DEV__
+        ? `Cannot reach API at ${mobileEnv.apiUrl}${detail}`
+        : "Unable to reach the server. Check your internet connection and try again.";
+      throw new ApiClientError(0, "NETWORK_ERROR", message);
+    }
 
     if (response.status === 401 && authRequired && !retried) {
       const refreshed = await this.refreshTokensSingleFlight();
