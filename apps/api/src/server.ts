@@ -36,7 +36,15 @@ async function start(): Promise<void> {
   });
 
   app.log.info(
-    { mailer: env.RESEND_API_KEY ? "resend" : env.SMTP_HOST ? "smtp" : "console" },
+    {
+      mailer: env.BREVO_API_KEY
+        ? "brevo"
+        : env.RESEND_API_KEY
+          ? "resend"
+          : env.SMTP_HOST
+            ? "smtp"
+            : "console",
+    },
     "Configured OTP mailer",
   );
 
