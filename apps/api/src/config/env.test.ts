@@ -32,6 +32,7 @@ describe("parseEnv", () => {
       SMTP_FROM: undefined,
       SMTP_SECURE: undefined,
       RESEND_API_KEY: undefined,
+      BREVO_API_KEY: undefined,
       EMAIL_FROM: undefined,
       ENABLE_CRON_JOBS: true,
     });
@@ -78,6 +79,7 @@ describe("parseEnv", () => {
       SMTP_FROM: "Due Day <noreply@example.com>",
       SMTP_SECURE: true,
       RESEND_API_KEY: undefined,
+      BREVO_API_KEY: undefined,
       EMAIL_FROM: undefined,
       ENABLE_CRON_JOBS: false,
     });
@@ -95,6 +97,20 @@ describe("parseEnv", () => {
 
     expect(env.RESEND_API_KEY).toBe("re_test_123");
     expect(env.EMAIL_FROM).toBe("Due Day <noreply@example.com>");
+  });
+
+  it("allows production config with BREVO_API_KEY and EMAIL_FROM without SMTP_HOST", () => {
+    const env = parseEnv({
+      NODE_ENV: "production",
+      DATABASE_URL: validDbUrl,
+      JWT_ACCESS_SECRET: validSecretA,
+      JWT_REFRESH_SECRET: validSecretB,
+      BREVO_API_KEY: "xkeysib-test-123",
+      EMAIL_FROM: "Due Day <sender@gmail.com>",
+    });
+
+    expect(env.BREVO_API_KEY).toBe("xkeysib-test-123");
+    expect(env.EMAIL_FROM).toBe("Due Day <sender@gmail.com>");
   });
 
   it("throws on missing DATABASE_URL, short JWT secrets, invalid SMTP config, or missing production SMTP", () => {

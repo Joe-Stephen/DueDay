@@ -48,6 +48,7 @@ const envSchema = z
     SMTP_FROM: optionalNonEmptyString,
     SMTP_SECURE: optionalBooleanFromEnv,
     RESEND_API_KEY: optionalNonEmptyString,
+    BREVO_API_KEY: optionalNonEmptyString,
     EMAIL_FROM: optionalNonEmptyString,
     ENABLE_CRON_JOBS: z
       .enum(["true", "false"])
@@ -71,6 +72,14 @@ const envSchema = z
       });
     }
 
+    if (data.BREVO_API_KEY && !data.EMAIL_FROM && !data.SMTP_FROM && !data.SMTP_USER) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["EMAIL_FROM"],
+        message: "EMAIL_FROM (or SMTP_FROM) is required when BREVO_API_KEY is configured",
+      });
+    }
+
     if (data.RESEND_API_KEY && !data.EMAIL_FROM && !data.SMTP_FROM) {
       ctx.addIssue({
         code: "custom",
@@ -79,11 +88,16 @@ const envSchema = z
       });
     }
 
-    if (data.NODE_ENV === "production" && !data.SMTP_HOST && !data.RESEND_API_KEY) {
+    if (
+      data.NODE_ENV === "production" &&
+      !data.SMTP_HOST &&
+      !data.RESEND_API_KEY &&
+      !data.BREVO_API_KEY
+    ) {
       ctx.addIssue({
         code: "custom",
-        path: ["RESEND_API_KEY"],
-        message: "RESEND_API_KEY or SMTP_HOST is required in production",
+        path: ["BREVO_API_KEY"],
+        message: "BREVO_API_KEY, RESEND_API_KEY, or SMTP_HOST is required in production",
       });
     }
   });
