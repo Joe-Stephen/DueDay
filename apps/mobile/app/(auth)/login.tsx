@@ -17,7 +17,7 @@ import { ScreenContainer } from "@/components/ScreenContainer";
 import { TextField } from "@/components/TextField";
 import { mobileEnv } from "@/lib/env";
 import { getHeroShadow, Radius, Spacing, Typography } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -122,7 +122,7 @@ function GoogleSignInButton({
 }
 
 export default function LoginScreen() {
-  const { colors, isDark } = useAppTheme();
+  const { colors, isDark } = useTheme();
   const { signInWithAuthResponse } = useAuth();
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

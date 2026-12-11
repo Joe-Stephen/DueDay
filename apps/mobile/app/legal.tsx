@@ -8,10 +8,10 @@ import { Card } from "@/components/Card";
 import { ScreenContainer } from "@/components/ScreenContainer";
 import { mobileEnv } from "@/lib/env";
 import { Radius, Spacing, Typography } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 export default function LegalScreen() {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
 
   return (
     <ScreenContainer edges={["bottom", "left", "right"]}>

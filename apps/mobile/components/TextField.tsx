@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React, { useState } from "react";
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
 import { Radius, Spacing } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 interface TextFieldProps extends TextInputProps {
   label: string;
@@ -25,7 +25,7 @@ export function TextField({
   onBlur,
   ...rest
 }: TextFieldProps) {
-  const { colors } = useAppTheme();
+  const { colors, isDark } = useTheme();
   const [focused, setFocused] = useState(false);
 
   const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
@@ -53,6 +53,9 @@ export function TextField({
         {prefix ? <Text style={[styles.affix, { color: colors.textMuted }]}>{prefix}</Text> : null}
         <TextInput
           placeholderTextColor={colors.textSubtle}
+          selectionColor={colors.primary}
+          cursorColor={colors.primary}
+          keyboardAppearance={isDark ? "dark" : "light"}
           onFocus={(e) => {
             setFocused(true);
             onFocus?.(e);

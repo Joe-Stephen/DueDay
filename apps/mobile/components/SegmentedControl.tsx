@@ -1,7 +1,7 @@
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { getCardShadow, Radius, Spacing } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 export interface SegmentOption<T extends string> {
   value: T;
@@ -18,7 +18,7 @@ export function SegmentedControl<T extends string>({
   value: T;
   onChange: (next: T) => void;
 }) {
-  const { colors, isDark } = useAppTheme();
+  const { colors, isDark } = useTheme();
 
   return (
     <View

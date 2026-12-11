@@ -23,7 +23,7 @@ import {
 } from "@/lib/formatters";
 import { getLoanTypeMeta } from "@/lib/loan-ui";
 import { Radius, Spacing, Typography } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 const LOAN_TYPES: LoanType[] = [
   "HOME",
@@ -76,7 +76,7 @@ const loanFormUiSchema = z
 type LoanFormValues = z.infer<typeof loanFormUiSchema>;
 
 export default function LoanFormScreen() {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const { loanId } = useLocalSearchParams<{ loanId?: string }>();
   const isEditing = Boolean(loanId);

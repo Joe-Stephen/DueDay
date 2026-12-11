@@ -25,10 +25,10 @@ import {
   shiftMonthKey,
 } from "@/lib/formatters";
 import { getHeroShadow, Radius, Spacing, Typography } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 export default function ReportsScreen() {
-  const { colors, isDark } = useAppTheme();
+  const { colors, isDark } = useTheme();
   const { width: windowWidth } = useWindowDimensions();
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthKey);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
@@ -255,7 +255,9 @@ export default function ReportsScreen() {
                   xAxisThickness={1}
                   yAxisThickness={0}
                   xAxisColor={colors.border}
+                  yAxisColor={colors.border}
                   rulesColor={colors.borderSubtle}
+                  backgroundColor="transparent"
                   yAxisTextStyle={{ color: colors.textSubtle, fontSize: 10 }}
                   xAxisLabelTextStyle={{ color: colors.textSubtle, fontSize: 10 }}
                   noOfSections={4}
@@ -314,8 +316,10 @@ export default function ReportsScreen() {
                   thickness={2.5}
                   dataPointsColor={colors.primary}
                   xAxisColor={colors.border}
+                  yAxisColor={colors.border}
                   yAxisThickness={0}
                   rulesColor={colors.borderSubtle}
+                  backgroundColor="transparent"
                   yAxisTextStyle={{ color: colors.textSubtle, fontSize: 10 }}
                   xAxisLabelTextStyle={{ color: colors.textSubtle, fontSize: 10 }}
                   noOfSections={4}

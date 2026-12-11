@@ -4,10 +4,10 @@ import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/Button";
 import { Card } from "@/components/Card";
 import { Radius, Spacing } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 export function LoadingState({ message = "Loading..." }: { message?: string }) {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
   return (
     <View style={styles.centered}>
       <View style={[styles.loadingCircle, { backgroundColor: colors.primarySoft }]}>
@@ -31,7 +31,7 @@ export function EmptyState({
   onAction?: () => void;
   icon?: keyof typeof Ionicons.glyphMap;
 }) {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
   return (
     <Card style={styles.emptyCard}>
       <View style={[styles.iconBadge, { backgroundColor: colors.primarySoft }]}>
@@ -49,7 +49,7 @@ export function EmptyState({
 }
 
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
   return (
     <Card style={[styles.emptyCard, { borderColor: colors.danger }]}>
       <View style={[styles.iconBadge, { backgroundColor: colors.dangerSoft }]}>

@@ -4,7 +4,7 @@ import React from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Radius, TabBarTokens, Typography } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 type TabIconName = keyof typeof Ionicons.glyphMap;
 
@@ -33,18 +33,19 @@ function TabBarIcon({
 }
 
 export default function TabsLayout() {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
+        sceneStyle: { backgroundColor: colors.background },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.tabInactive,
         tabBarAllowFontScaling: true,
         tabBarStyle: {
-          backgroundColor: colors.tabBarBg,
+          backgroundColor: colors.tabBar,
           borderTopColor: colors.border,
           borderTopWidth: 1,
           height: TabBarTokens.baseHeight + insets.bottom,

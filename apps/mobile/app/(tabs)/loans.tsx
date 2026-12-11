@@ -13,10 +13,10 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { formatAmountInr, formatCalendarDate } from "@/lib/formatters";
 import { getLoanTypeMeta } from "@/lib/loan-ui";
 import { Radius, Spacing, Typography } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 export default function LoansTabScreen() {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<LoanStatus>("ACTIVE");
   const { data, isLoading, isRefetching, error, refetch } = useLoansQuery(statusFilter);

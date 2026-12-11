@@ -69,7 +69,7 @@ A public Android app where users track all their loans and EMIs in one place, pl
 │       │   └── legal.tsx
 │       ├── components/
 │       ├── api/                     # typed API client, auth context, TanStack Query hooks
-│       ├── theme/
+│       ├── theme/                   # ThemeProvider, useTheme, tokens, theme resolution
 │       └── lib/                     # secure storage, formatters, notifications, sentry, export
 └── packages/
     └── shared/
@@ -202,7 +202,7 @@ Tabs:
 - **Dashboard:** summary cards, upcoming dues, overdue banner, due-date calendar
 - **Loans:** grouped list, add/edit form, detail with schedule and mark paid
 - **Money:** monthly income entry, quick-add expense, month filter
-- **Settings:** reminders, timezone, export data, delete account, privacy policy and terms
+- **Settings:** appearance (System/Light/Dark), reminders, timezone, export data, delete account, privacy policy and terms
 
 Data flow: screen → TanStack Query hook → typed API client (adds the access token, refreshes on 401) → API.
 

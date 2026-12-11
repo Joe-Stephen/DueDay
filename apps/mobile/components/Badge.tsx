@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Radius, Spacing } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 type BadgeTone = "primary" | "success" | "warning" | "danger" | "info" | "neutral";
 
@@ -17,7 +17,7 @@ export function Badge({
   icon?: keyof typeof Ionicons.glyphMap;
   dot?: boolean;
 }) {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
 
   const palette = {
     primary: { bg: colors.primarySoft, fg: colors.primary },

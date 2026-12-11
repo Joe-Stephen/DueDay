@@ -34,12 +34,12 @@ import {
   shiftMonthKey,
 } from "@/lib/formatters";
 import { Radius, Spacing, Typography } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 type MoneyTabMode = "EXPENSES" | "INCOME";
 
 export default function MoneyTabScreen() {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthKey);
   const [activeTab, setActiveTab] = useState<MoneyTabMode>("EXPENSES");
@@ -323,7 +323,7 @@ export default function MoneyTabScreen() {
             <Card variant="accent">
               <View style={styles.promptRow}>
                 <View style={[styles.promptIcon, { backgroundColor: colors.primary }]}>
-                  <Ionicons name="cash-outline" size={18} color={colors.primaryText} />
+                  <Ionicons name="cash-outline" size={18} color={colors.onPrimary} />
                 </View>
                 <View style={styles.flex1}>
                   <Text style={[styles.sectionTitle, { color: colors.text }]}>

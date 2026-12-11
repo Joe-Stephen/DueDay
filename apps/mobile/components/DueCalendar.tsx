@@ -6,7 +6,7 @@ import { Badge } from "@/components/Badge";
 import { Card } from "@/components/Card";
 import { formatAmountInr, formatCalendarDate } from "@/lib/formatters";
 import { Radius, Spacing, Typography } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"] as const;
 
@@ -19,7 +19,7 @@ export function DueCalendar({
   dues: DashboardDueItem[];
   onSelectLoan?: (loanId: string) => void;
 }) {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
 
   const [yearStr, monthStr] = asOfDate.split("-");
@@ -106,7 +106,7 @@ export function DueCalendar({
                 : "transparent";
 
           const dayTextColor = isSelected
-            ? colors.primaryText
+            ? colors.onPrimary
             : hasOverdue
               ? colors.danger
               : hasDue
@@ -146,7 +146,7 @@ export function DueCalendar({
                     styles.dot,
                     {
                       backgroundColor: isSelected
-                        ? colors.primaryText
+                        ? colors.onPrimary
                         : hasOverdue
                           ? colors.danger
                           : colors.primary,

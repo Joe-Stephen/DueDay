@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { Spacing } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 interface ScreenContainerProps {
   children: React.ReactNode;
@@ -26,7 +26,7 @@ export function ScreenContainer({
   onRefresh,
   edges = ["top", "left", "right"],
 }: ScreenContainerProps) {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
 
   if (!scroll) {
     return (
@@ -53,6 +53,7 @@ export function ScreenContainer({
                 onRefresh={onRefresh}
                 tintColor={colors.primary}
                 colors={[colors.primary]}
+                progressBackgroundColor={colors.surfaceElevated}
               />
             ) : undefined
           }

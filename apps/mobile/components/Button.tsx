@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, type ViewStyle } from "react-native";
 import { Radius, Spacing } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 type ButtonVariant = "primary" | "secondary" | "danger" | "outline" | "ghost";
 
@@ -31,7 +31,7 @@ export function Button({
   rightIcon,
   style,
 }: ButtonProps) {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
   const isDisabled = disabled || loading;
 
   const backgroundColor =
@@ -45,9 +45,9 @@ export function Button({
 
   const textColor =
     variant === "primary"
-      ? colors.primaryText
+      ? colors.onPrimary
       : variant === "danger"
-        ? "#FFFFFF"
+        ? colors.onDanger
         : variant === "ghost"
           ? colors.primary
           : colors.text;

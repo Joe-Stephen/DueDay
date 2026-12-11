@@ -22,10 +22,21 @@ import { exportAndShareTextFile } from "@/lib/export-file";
 import { getProviderInitials, type IoniconName } from "@/lib/loan-ui";
 import { requestAndGetPushToken } from "@/lib/notifications";
 import { clearAuthTokens, clearPushToken, savePushToken } from "@/lib/storage";
+import { type ThemeMode } from "@/theme/theme-resolution";
 import { Radius, Spacing, Typography } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 const REMINDER_DAY_OPTIONS = [1, 3, 7] as const;
+
+const APPEARANCE_OPTIONS: readonly {
+  value: ThemeMode;
+  label: string;
+  icon: IoniconName;
+}[] = [
+  { value: "system", label: "System", icon: "phone-portrait-outline" },
+  { value: "light", label: "Light", icon: "sunny-outline" },
+  { value: "dark", label: "Dark", icon: "moon-outline" },
+];
 
 function SettingsActionRow({
   icon,
@@ -44,7 +55,7 @@ function SettingsActionRow({
   onPress: () => void;
   loading?: boolean;
 }) {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
 
   return (
     <Pressable
@@ -69,7 +80,7 @@ function SettingsActionRow({
 }
 
 export default function SettingsTabScreen() {
-  const { colors } = useAppTheme();
+  const { colors, mode, resolvedTheme, isTransitioning, setThemeMode } = useTheme();
   const router = useRouter();
   const { signOut } = useAuth();
   const meQuery = useMeQuery();
@@ -237,6 +248,68 @@ export default function SettingsTabScreen() {
             </Text>
           </View>
           <Badge label={profile.timezone} icon="globe-outline" tone="neutral" />
+        </View>
+      </Card>
+
+      <Card>
+        <View style={styles.sectionHeader}>
+          <Ionicons name="color-palette-outline" size={18} color={colors.primary} />
+          <View style={styles.flex1}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Appearance</Text>
+            <Text style={[styles.muted, { color: colors.textMuted }]}>
+              {mode === "system"
+                ? `Following system (${resolvedTheme === "dark" ? "Dark" : "Light"})`
+                : `${mode === "dark" ? "Dark" : "Light"} theme active`}
+            </Text>
+          </View>
+        </View>
+
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Theme appearance"
+          style={[
+            styles.appearanceTrack,
+            { backgroundColor: colors.surfaceMuted, borderColor: colors.borderSubtle },
+          ]}
+        >
+          {APPEARANCE_OPTIONS.map((option) => {
+            const active = option.value === mode;
+            return (
+              <Pressable
+                key={option.value}
+                disabled={isTransitioning}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active, disabled: isTransitioning }}
+                onPress={() => {
+                  void setThemeMode(option.value);
+                }}
+                style={({ pressed }) => [
+                  styles.appearanceOption,
+                  {
+                    backgroundColor: active ? colors.surfaceElevated : "transparent",
+                    borderColor: active ? colors.border : "transparent",
+                    borderWidth: active ? 1 : 0,
+                    opacity: pressed && !isTransitioning ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={option.icon}
+                  size={16}
+                  color={active ? colors.primary : colors.textMuted}
+                />
+                <Text
+                  style={[
+                    styles.appearanceLabel,
+                    { color: active ? colors.text : colors.textMuted },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       </Card>
 
@@ -500,5 +573,26 @@ const styles = StyleSheet.create({
   rowDivider: {
     height: 1,
     marginLeft: 52,
+  },
+  appearanceTrack: {
+    flexDirection: "row",
+    padding: Spacing.xs,
+    borderRadius: Radius.lg,
+    borderWidth: 1,
+    gap: Spacing.xs,
+  },
+  appearanceOption: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: Radius.md,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: Spacing.sm,
+  },
+  appearanceLabel: {
+    fontSize: 13,
+    fontWeight: "700",
   },
 });

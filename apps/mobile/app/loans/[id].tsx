@@ -17,12 +17,12 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/StateViews";
 import { bpsToPercentInput, formatAmountInr, formatCalendarDate } from "@/lib/formatters";
 import { getLoanTypeMeta } from "@/lib/loan-ui";
 import { Radius, Spacing, Typography } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 type ScheduleFilter = "ALL" | "DUE" | "PAID";
 
 export default function LoanDetailScreen() {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
   const router = useRouter();
   const { id = "" } = useLocalSearchParams<{ id: string }>();
 

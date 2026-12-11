@@ -7,10 +7,10 @@ import { Card } from "@/components/Card";
 import { getNotificationPermissionState, requestAndGetPushToken } from "@/lib/notifications";
 import { savePushToken } from "@/lib/storage";
 import { Radius, Spacing } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 export function ReminderPromptBanner({ hasActiveLoans }: { hasActiveLoans: boolean }) {
-  const { colors } = useAppTheme();
+  const { colors } = useTheme();
   const [visible, setVisible] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const registerMutation = useRegisterDeviceMutation();
@@ -51,7 +51,7 @@ export function ReminderPromptBanner({ hasActiveLoans }: { hasActiveLoans: boole
     <Card variant="accent">
       <View style={styles.row}>
         <View style={[styles.iconBox, { backgroundColor: colors.primary }]}>
-          <Ionicons name="notifications" size={18} color={colors.primaryText} />
+          <Ionicons name="notifications" size={18} color={colors.onPrimary} />
         </View>
         <View style={styles.flex1}>
           <Text style={[styles.title, { color: colors.text }]}>Never miss an EMI due date</Text>

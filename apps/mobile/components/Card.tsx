@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { getCardShadow, Radius, Spacing } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 type CardVariant = "default" | "elevated" | "muted" | "accent";
 
@@ -14,7 +14,7 @@ export function Card({
   style?: StyleProp<ViewStyle>;
   variant?: CardVariant;
 }) {
-  const { colors, isDark } = useAppTheme();
+  const { colors, isDark } = useTheme();
 
   const surfaceColor =
     variant === "elevated"

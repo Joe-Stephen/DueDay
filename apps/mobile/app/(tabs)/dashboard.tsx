@@ -19,7 +19,7 @@ import {
 } from "@/lib/formatters";
 import { getProviderInitials } from "@/lib/loan-ui";
 import { getHeroShadow, Radius, Spacing, Typography } from "@/theme/tokens";
-import { useAppTheme } from "@/theme/useAppTheme";
+import { useTheme } from "@/theme/useTheme";
 
 function getRatioHealth(ratio: number | null): {
   label: string;
@@ -33,7 +33,7 @@ function getRatioHealth(ratio: number | null): {
 }
 
 export default function DashboardTabScreen() {
-  const { colors, isDark } = useAppTheme();
+  const { colors, isDark } = useTheme();
   const router = useRouter();
   const { data, isLoading, isRefetching, error, refetch } = useDashboardQuery();
   const recordPaymentMutation = useRecordPaymentMutation();
@@ -176,7 +176,7 @@ export default function DashboardTabScreen() {
         <Card style={{ backgroundColor: colors.dangerSoft, borderColor: colors.danger }}>
           <View style={styles.bannerHeader}>
             <View style={[styles.bannerIcon, { backgroundColor: colors.danger }]}>
-              <Ionicons name="warning" size={16} color="#FFFFFF" />
+              <Ionicons name="warning" size={16} color={colors.onDanger} />
             </View>
             <View style={styles.flex1}>
               <Text style={[styles.bannerTitle, { color: colors.danger }]}>
@@ -246,7 +246,7 @@ export default function DashboardTabScreen() {
         <Card style={{ backgroundColor: colors.warningSoft, borderColor: colors.warning }}>
           <View style={styles.bannerHeader}>
             <View style={[styles.bannerIcon, { backgroundColor: colors.warning }]}>
-              <Ionicons name="wallet-outline" size={16} color="#FFFFFF" />
+              <Ionicons name="wallet-outline" size={16} color={colors.onWarning} />
             </View>
             <View style={styles.flex1}>
               <Text style={[styles.bannerTitle, { color: colors.warning }]}>
