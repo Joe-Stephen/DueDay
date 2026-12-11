@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "@/api/auth-context";
 import { apiClient } from "@/api/client";
@@ -22,6 +22,7 @@ import { exportAndShareTextFile } from "@/lib/export-file";
 import { getProviderInitials, type IoniconName } from "@/lib/loan-ui";
 import { requestAndGetPushToken } from "@/lib/notifications";
 import { clearAuthTokens, clearPushToken, savePushToken } from "@/lib/storage";
+import { type ThemeTransitionOrigin } from "@/theme/ThemeProvider";
 import { type ThemeMode } from "@/theme/theme-resolution";
 import { Radius, Spacing, Typography } from "@/theme/tokens";
 import { useTheme } from "@/theme/useTheme";
@@ -37,6 +38,49 @@ const APPEARANCE_OPTIONS: readonly {
   { value: "light", label: "Light", icon: "sunny-outline" },
   { value: "dark", label: "Dark", icon: "moon-outline" },
 ];
+
+function AppearanceOptionButton({
+  option,
+  active,
+  disabled,
+  onSelect,
+}: {
+  option: (typeof APPEARANCE_OPTIONS)[number];
+  active: boolean;
+  disabled: boolean;
+  onSelect: (mode: ThemeMode, origin: ThemeTransitionOrigin) => void;
+}) {
+  const { colors } = useTheme();
+  const buttonRef = useRef<React.ComponentRef<typeof View> | null>(null);
+
+  return (
+    <Pressable
+      ref={buttonRef}
+      collapsable={false}
+      disabled={disabled}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: active, disabled }}
+      onPress={() => onSelect(option.value, buttonRef)}
+      style={({ pressed }) => [
+        styles.appearanceOption,
+        {
+          backgroundColor: active ? colors.surfaceElevated : "transparent",
+          borderColor: active ? colors.border : "transparent",
+          borderWidth: active ? 1 : 0,
+          opacity: pressed && !disabled ? 0.8 : 1,
+        },
+      ]}
+    >
+      <Ionicons name={option.icon} size={16} color={active ? colors.primary : colors.textMuted} />
+      <Text
+        style={[styles.appearanceLabel, { color: active ? colors.text : colors.textMuted }]}
+        numberOfLines={1}
+      >
+        {option.label}
+      </Text>
+    </Pressable>
+  );
+}
 
 function SettingsActionRow({
   icon,
@@ -272,44 +316,17 @@ export default function SettingsTabScreen() {
             { backgroundColor: colors.surfaceMuted, borderColor: colors.borderSubtle },
           ]}
         >
-          {APPEARANCE_OPTIONS.map((option) => {
-            const active = option.value === mode;
-            return (
-              <Pressable
-                key={option.value}
-                disabled={isTransitioning}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: active, disabled: isTransitioning }}
-                onPress={() => {
-                  void setThemeMode(option.value);
-                }}
-                style={({ pressed }) => [
-                  styles.appearanceOption,
-                  {
-                    backgroundColor: active ? colors.surfaceElevated : "transparent",
-                    borderColor: active ? colors.border : "transparent",
-                    borderWidth: active ? 1 : 0,
-                    opacity: pressed && !isTransitioning ? 0.8 : 1,
-                  },
-                ]}
-              >
-                <Ionicons
-                  name={option.icon}
-                  size={16}
-                  color={active ? colors.primary : colors.textMuted}
-                />
-                <Text
-                  style={[
-                    styles.appearanceLabel,
-                    { color: active ? colors.text : colors.textMuted },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {option.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {APPEARANCE_OPTIONS.map((option) => (
+            <AppearanceOptionButton
+              key={option.value}
+              option={option}
+              active={option.value === mode}
+              disabled={isTransitioning}
+              onSelect={(nextMode, origin) => {
+                void setThemeMode(nextMode, origin);
+              }}
+            />
+          ))}
         </View>
       </Card>
 
