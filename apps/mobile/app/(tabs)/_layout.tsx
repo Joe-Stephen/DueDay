@@ -2,7 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { Radius } from "@/theme/tokens";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Radius, TabBarTokens, Typography } from "@/theme/tokens";
 import { useAppTheme } from "@/theme/useAppTheme";
 
 type TabIconName = keyof typeof Ionicons.glyphMap;
@@ -13,24 +14,27 @@ function TabBarIcon({
   inactiveIcon,
   color,
   softBg,
-  size,
 }: {
   focused: boolean;
   activeIcon: TabIconName;
   inactiveIcon: TabIconName;
   color: string;
   softBg: string;
-  size: number;
 }) {
   return (
     <View style={[styles.iconPill, focused ? { backgroundColor: softBg } : undefined]}>
-      <Ionicons name={focused ? activeIcon : inactiveIcon} size={size - 2} color={color} />
+      <Ionicons
+        name={focused ? activeIcon : inactiveIcon}
+        size={TabBarTokens.iconSize}
+        color={color}
+      />
     </View>
   );
 }
 
 export default function TabsLayout() {
   const { colors } = useAppTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs
@@ -38,31 +42,40 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.tabInactive,
+        tabBarAllowFontScaling: true,
         tabBarStyle: {
           backgroundColor: colors.tabBarBg,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          paddingTop: 4,
+          height: TabBarTokens.baseHeight + insets.bottom,
+          paddingTop: TabBarTokens.paddingTop,
+          paddingBottom: insets.bottom,
         },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "700",
-          marginTop: 2,
+        tabBarItemStyle: {
+          justifyContent: "center",
+          alignItems: "center",
+          paddingVertical: TabBarTokens.itemPaddingVertical,
+          paddingHorizontal: TabBarTokens.itemPaddingHorizontal,
         },
+        tabBarIconStyle: {
+          width: TabBarTokens.iconPillWidth,
+          height: TabBarTokens.iconPillHeight,
+          marginBottom: TabBarTokens.iconLabelGap,
+        },
+        tabBarLabelStyle: Typography.tabLabel,
       }}
     >
       <Tabs.Screen
         name="dashboard"
         options={{
           title: "Dashboard",
-          tabBarIcon: ({ focused, size }) => (
+          tabBarIcon: ({ focused }) => (
             <TabBarIcon
               focused={focused}
               activeIcon="grid"
               inactiveIcon="grid-outline"
               color={focused ? colors.primary : colors.tabInactive}
               softBg={colors.primarySoft}
-              size={size}
             />
           ),
         }}
@@ -71,14 +84,13 @@ export default function TabsLayout() {
         name="loans"
         options={{
           title: "Loans",
-          tabBarIcon: ({ focused, size }) => (
+          tabBarIcon: ({ focused }) => (
             <TabBarIcon
               focused={focused}
               activeIcon="card"
               inactiveIcon="card-outline"
               color={focused ? colors.primary : colors.tabInactive}
               softBg={colors.primarySoft}
-              size={size}
             />
           ),
         }}
@@ -87,14 +99,13 @@ export default function TabsLayout() {
         name="money"
         options={{
           title: "Money",
-          tabBarIcon: ({ focused, size }) => (
+          tabBarIcon: ({ focused }) => (
             <TabBarIcon
               focused={focused}
               activeIcon="wallet"
               inactiveIcon="wallet-outline"
               color={focused ? colors.primary : colors.tabInactive}
               softBg={colors.primarySoft}
-              size={size}
             />
           ),
         }}
@@ -103,14 +114,13 @@ export default function TabsLayout() {
         name="settings"
         options={{
           title: "Settings",
-          tabBarIcon: ({ focused, size }) => (
+          tabBarIcon: ({ focused }) => (
             <TabBarIcon
               focused={focused}
               activeIcon="settings"
               inactiveIcon="settings-outline"
               color={focused ? colors.primary : colors.tabInactive}
               softBg={colors.primarySoft}
-              size={size}
             />
           ),
         }}
@@ -121,8 +131,8 @@ export default function TabsLayout() {
 
 const styles = StyleSheet.create({
   iconPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 4,
+    width: TabBarTokens.iconPillWidth,
+    height: TabBarTokens.iconPillHeight,
     borderRadius: Radius.pill,
     alignItems: "center",
     justifyContent: "center",

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect } from "react";
+import { initialWindowMetrics, SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "@/api/auth-context";
 import { LoadingState } from "@/components/StateViews";
 import { initMobileSentry } from "@/lib/sentry";
@@ -71,11 +72,13 @@ function AuthNavigator() {
 
 function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <AuthNavigator />
-      </AuthProvider>
-    </QueryClientProvider>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <AuthNavigator />
+        </AuthProvider>
+      </QueryClientProvider>
+    </SafeAreaProvider>
   );
 }
 

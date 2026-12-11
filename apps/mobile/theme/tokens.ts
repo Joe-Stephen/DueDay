@@ -144,6 +144,17 @@ export const Radius = {
   pill: 999,
 } as const;
 
+export const TabBarTokens = {
+  baseHeight: 56,
+  paddingTop: Spacing.xxs,
+  itemPaddingVertical: 0,
+  itemPaddingHorizontal: Spacing.xs,
+  iconSize: 20,
+  iconPillWidth: 48,
+  iconPillHeight: 28,
+  iconLabelGap: Spacing.xxs,
+} as const;
+
 export const Typography = {
   tabular: {
     fontVariant: ["tabular-nums"],
@@ -163,6 +174,11 @@ export const Typography = {
     fontWeight: "700",
     letterSpacing: 0.8,
     textTransform: "uppercase",
+  } satisfies TextStyle,
+  tabLabel: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: "700",
   } satisfies TextStyle,
 } as const;
 
